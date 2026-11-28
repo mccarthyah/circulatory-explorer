@@ -21,6 +21,7 @@ on:
     paths:
       - '.github/workflows/testflight.yml'
       - 'export_presets.cfg'
+      - 'project.godot'
       - 'scripts/ios/**'
       - 'assets/anatovue_icon.png'
 

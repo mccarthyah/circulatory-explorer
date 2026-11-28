@@ -48,7 +48,7 @@ enter the version (initial default **0.1.0**) and choose:
   build, without Apple credentials or an upload. Useful for checking the pipeline.
 - **testflight**: automatically sign/archive and upload to App Store Connect.
 
-Pushes touching the workflow, iOS version script, icon or export preset also run
+Pushes touching the workflow, Godot settings, iOS version script, icon or export preset also run
 an **unsigned validation** only. They never upload. Changes to other app files
 are not automatically validated by this iOS job.
 
