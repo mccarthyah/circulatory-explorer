@@ -22,6 +22,7 @@ jobs:
       - name: Validate anatomy assets and embedded credits
         run: |
           python3 tests/validate_assets.py
+          python3 tests/test_ios_workflow.py
           python3 pipeline/sync_credits.py --check
       - name: Import and run headless tests
         env:
