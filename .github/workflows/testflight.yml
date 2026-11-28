@@ -42,7 +42,6 @@ jobs:
       BUNDLE_ID: 'top.velocedigital.anatovue'
       APP_VERSION: ${{ inputs.version || '0.1.0' }}
       MODE: ${{ inputs.mode || 'validate' }}
-      WORK_DIR: ${{ runner.temp }}/anatovue-ios
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,7 +53,8 @@ jobs:
           # Seconds since epoch; generated on the runner after acquiring the
           # concurrency lock, so reruns also get a new increasing number.
           echo "BUILD_NUMBER=$(date -u +%s)" >> "$GITHUB_ENV"
-          mkdir -p "$WORK_DIR"
+          echo "WORK_DIR=$RUNNER_TEMP/anatovue-ios" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/anatovue-ios"
       - name: Set version in runner-local export preset
         run: python3 scripts/ios/set_version.py
       - name: Install Godot 4.7.2 and iOS export template
