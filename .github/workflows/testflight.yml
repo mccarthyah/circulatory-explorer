@@ -110,7 +110,15 @@ jobs:
           security create-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
           security set-keychain-settings -lut 7200 "$WORK_DIR/signing.keychain-db"
           security unlock-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
-          security list-keychains -d user -s "$WORK_DIR/signing.keychain-db"
+          # Keep the runner's existing keychains searchable for Apple trust
+          # intermediates while placing the ephemeral signing keychain first.
+          previous_keychains=()
+          while IFS= read -r existing; do
+            if [[ -n "$existing" && -f "$existing" ]]; then
+              previous_keychains+=("$existing")
+            fi
+          done < <(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//')
+          security list-keychains -d user -s "$WORK_DIR/signing.keychain-db" "${previous_keychains[@]}"
           security default-keychain -d user -s "$WORK_DIR/signing.keychain-db"
           if [[ "$SIGNING" == manual ]]; then
             python3 scripts/ios/prepare_manual_files.py
@@ -137,6 +145,11 @@ jobs:
             security import "$WORK_DIR/signing.p12" -k "$WORK_DIR/signing.keychain-db" \
               -f pkcs12 -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productbuild
             security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$WORK_DIR/signing.keychain-db" >/dev/null
+            # Do not print identity names or secret material to the log.
+            if ! security find-identity -v -p codesigning "$WORK_DIR/signing.keychain-db" | grep -qE '^[[:space:]]*[1-9][0-9]* valid identities found'; then
+              echo '::error::macOS does not recognize a valid code-signing identity in the .p12. Check the certificate trust chain and expiration.'
+              exit 1
+            fi
           fi
       - name: Install Godot 4.7.2 and iOS export template
         shell: bash
@@ -202,7 +215,20 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
             -archivePath "$WORK_DIR/AnatoVue.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID")
           if [[ "$SIGNING" == manual ]]; then
-            xcodebuild "${args[@]}" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
+            # Assert the exact validated profile is still present in both Xcode
+            # search locations; never print the profile or its contents.
+            for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              if ! cmp -s "$WORK_DIR/profile.mobileprovision" "$dir/$PROFILE_UUID.mobileprovision"; then
+                echo '::error::The validated provisioning profile is missing from an Xcode profile directory.'
+                exit 1
+              fi
+            done
+            echo 'Validated provisioning profile is present in both Xcode profile directories.'
+            # For manually signed targets, Xcode may download missing or updated
+            # profiles using the API key. Keep the specific validated UUID.
+            xcodebuild "${args[@]}" -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
               PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive
           else
             xcodebuild "${args[@]}" -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
