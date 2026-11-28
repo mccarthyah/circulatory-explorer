@@ -1,15 +1,16 @@
-name: AnatoVue iOS / TestFlight
+name: AnatoVue - Build and Upload to TestFlight
+run-name: "AnatoVue ${{ inputs.version || '0.1.0' }} - ${{ inputs.mode || 'validate' }}"
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Marketing version (three numbers, e.g. 0.1.0)'
+        description: 'App version (for example, 0.1.0)'
         required: true
         default: '0.1.0'
         type: string
       mode:
-        description: 'Validate unsigned build, or sign and upload to TestFlight'
+        description: 'Choose testflight to build and upload, or validate for an unsigned test'
         required: true
         type: choice
         default: testflight
@@ -17,7 +18,7 @@ on:
           - testflight
           - validate
       signing:
-        description: 'Signing method for a TestFlight upload'
+        description: 'Choose manual to use your .p12 certificate and provisioning profile'
         required: true
         type: choice
         default: manual

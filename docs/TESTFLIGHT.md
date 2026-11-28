@@ -104,7 +104,7 @@ both modes. Neither signed upload path has been verified against this account.
 GitHub displays a manually dispatched workflow only when its workflow file is
 present on the repository's **default branch**. This implementation is on the
 working branch until merged; after it reaches the default branch, choose
-**Actions → AnatoVue iOS / TestFlight → Run workflow**, select the desired ref,
+**Actions → AnatoVue - Build and Upload to TestFlight → Run workflow**, select the desired ref,
 enter the version (initial default **0.1.0**) and choose:
 
 - **validate**: generate an Xcode project and compile an **unsigned** iOS device
