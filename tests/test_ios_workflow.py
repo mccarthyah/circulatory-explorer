@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Offline checks for the iOS preset and runner-local version stamping."""
 import os
+import base64
+from datetime import datetime, timedelta
+import plistlib
 from pathlib import Path
 import shutil
 import struct
@@ -64,4 +67,51 @@ with tempfile.TemporaryDirectory() as tmp:
     assert select({standard_keys[0]: 'partial-standard-private'} | short) == (0, 'set=short\n')
     assert select({standard_keys[0]: 'partial-standard-private', short_keys[1]: 'partial-short-private'})[0] != 0
     assert select({})[0] != 0
-print('PASS: iOS preset, icon, workflow, version validation, and secret selection')
+# Manual-signing validation is tested with synthetic files, never real keys.
+with tempfile.TemporaryDirectory() as tmp:
+    tmpdir = Path(tmp)
+    env = os.environ.copy()
+    env.update(WORK_DIR=tmp, TEAM_ID='9DYUUE6Y85', BUNDLE_ID='top.velocedigital.anatovue',
+               GITHUB_ENV=str(tmpdir / 'env'), IOS_CERTIFICATE_PASSWORD='dummy-password',
+               IOS_DISTRIBUTION_CERTIFICATE_BASE64=base64.b64encode(b'fake-p12').decode(),
+               IOS_PROVISIONING_PROFILE_BASE64=base64.b64encode(b'fake-profile').decode())
+    def run_script(name, e=env):
+        return subprocess.run(['python3', str(root / 'scripts/ios' / name)], env=e, capture_output=True, text=True)
+    assert run_script('prepare_manual_files.py').returncode == 0
+    assert (tmpdir / 'signing.p12').read_bytes() == b'fake-p12'
+    assert (tmpdir / 'profile.mobileprovision').read_bytes() == b'fake-profile'
+    invalid_env = env | {'IOS_DISTRIBUTION_CERTIFICATE_BASE64': 'not!base64'}
+    assert run_script('prepare_manual_files.py', invalid_env).returncode != 0
+    (tmpdir / 'certificate.der').write_bytes(b'fake-cert')
+    profile = {'UUID': '75e6f476-72b8-4812-b1a4-1a3fb1253c97',
+               'TeamIdentifier': [env['TEAM_ID']],
+               'ExpirationDate': datetime.utcnow() + timedelta(days=1),
+               'Entitlements': {'application-identifier': env['TEAM_ID'] + '.' + env['BUNDLE_ID'], 'get-task-allow': False},
+               'DeveloperCertificates': [b'fake-cert']}
+    def validate(p):
+        with (tmpdir / 'profile.plist').open('wb') as f:
+            plistlib.dump(p, f)
+        return run_script('validate_profile.py')
+    assert validate(profile).returncode == 0
+    uuid = '75E6F476-72B8-4812-B1A4-1A3FB1253C97'
+    assert (tmpdir / 'profile-uuid.txt').read_text() == uuid
+    assert 'PROFILE_UUID=' + uuid in (tmpdir / 'env').read_text()
+    for bad in [profile | {'TeamIdentifier': ['WRONG']},
+                profile | {'DeveloperCertificates': [b'wrong']},
+                profile | {'ExpirationDate': datetime.utcnow() - timedelta(days=1)},
+                profile | {'ProvisionedDevices': ['test-device']},
+                profile | {'Entitlements': {'application-identifier': env['TEAM_ID'] + '.*'}},
+                profile | {'Entitlements': profile['Entitlements'] | {'get-task-allow': True}},
+                profile | {'UUID': '../bad'}]:
+        assert validate(bad).returncode != 0
+    opts_env = env | {'SIGNING': 'manual', 'PROFILE_UUID': uuid}
+    assert run_script('write_export_options.py', opts_env).returncode == 0
+    with (tmpdir / 'UploadOptions.plist').open('rb') as f:
+        options = plistlib.load(f)
+    assert options['destination'] == 'upload' and options['signingStyle'] == 'manual'
+    assert options['provisioningProfiles'] == {env['BUNDLE_ID']: uuid}
+    assert run_script('write_export_options.py', env | {'SIGNING': 'automatic'}).returncode == 0
+    with (tmpdir / 'UploadOptions.plist').open('rb') as f:
+        options = plistlib.load(f)
+    assert options['signingStyle'] == 'automatic' and 'provisioningProfiles' not in options
+print('PASS: iOS preset, version, secret selection, and manual signing checks')

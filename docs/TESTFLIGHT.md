@@ -42,14 +42,62 @@ and iPhone/iPad layout still need real-device work and testing.
    repository are not automatically available here (unless shared by an
    organization with access to this repository).
 
-   The API key is **not** a signing certificate. Xcode authenticates with it to
-   obtain provisioning and use Apple's cloud-managed signing; account permissions,
-   valid certificates and cloud signing must actually be available. This workflow
-   does **not** use `APPLE_TEAM_ID`, `IOS_CERTIFICATE_PASSWORD`,
-   `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, or `IOS_PROVISIONING_PROFILE_BASE64`.
-   It pins the team ID in the preset and uses automatic signing, not manual `.p12`
-   or provisioning-profile imports. The old profile would need to match this
-   bundle ID and signing certificate if manual signing is added in the future.
+   The API key is **not** a signing certificate. The workflow pins the team ID
+   above; it does not use an `APPLE_TEAM_ID` secret.
+
+## Manual signing with an existing certificate
+
+For the **manual** signing option, also add these repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `IOS_CERTIFICATE_PASSWORD` | The password used to export the `.p12` (not an Apple ID password). |
+| `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | Base64 of the complete `.p12` file, containing an Apple Distribution certificate **and its private key**. |
+| `IOS_PROVISIONING_PROFILE_BASE64` | Base64 of the `.mobileprovision` file for an App Store Connect distribution profile. |
+
+A certificate from another app can be reused only if it is valid, belongs to
+team `9DYUUE6Y85`, and the AnatoVue profile was generated with that exact
+certificate. The profile must be an unexpired App Store Connect profile for
+`top.velocedigital.anatovue` (not a development, Ad Hoc or enterprise profile).
+You must know the `.p12` export password. The workflow checks these relationships
+and imports the signing identity into a temporary runner keychain. Xcode/Apple
+perform the definitive signature and entitlement validation. Do not revoke an
+existing certificate without considering other apps that depend on it.
+
+**On Windows**, in PowerShell, use these commands one at a time. Replace each
+example path with the actual file path; paste each clipboard value into the
+matching GitHub secret, then clear the clipboard. Do not paste it into chat.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\certificate.p12')) | Set-Clipboard
+# Paste into IOS_DISTRIBUTION_CERTIFICATE_BASE64 in GitHub, then:
+Set-Clipboard -Value ''
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\AnatoVue.mobileprovision')) | Set-Clipboard
+# Paste into IOS_PROVISIONING_PROFILE_BASE64 in GitHub, then:
+Set-Clipboard -Value ''
+```
+
+**On macOS**, replace each example path and paste the clipboard into the
+matching GitHub secret:
+
+```bash
+base64 < /path/to/certificate.p12 | tr -d '\n' | pbcopy
+# Paste into IOS_DISTRIBUTION_CERTIFICATE_BASE64, then clear the clipboard:
+printf '' | pbcopy
+base64 < /path/to/AnatoVue.mobileprovision | tr -d '\n' | pbcopy
+# Paste into IOS_PROVISIONING_PROFILE_BASE64, then clear the clipboard:
+printf '' | pbcopy
+```
+
+Add the `.p12` password separately to `IOS_CERTIFICATE_PASSWORD` in GitHub.
+Never commit or share the `.p12`, private key, `.p8`, password or Base64 values.
+GitHub repository secrets are limited to 48 KB each; if a file's Base64 exceeds
+that limit, use an appropriate secure external secret mechanism instead.
+
+Alternatively, choose **automatic** signing to use Apple's cloud-managed
+signing where account permissions allow; in that mode the three manual signing
+secrets are not used. The App Store Connect API key secrets are required in
+both modes. Neither signed upload path has been verified against this account.
 
 ## Run
 
@@ -61,7 +109,9 @@ enter the version (initial default **0.1.0**) and choose:
 
 - **validate**: generate an Xcode project and compile an **unsigned** iOS device
   build, without Apple credentials or an upload. Useful for checking the pipeline.
-- **testflight**: automatically sign/archive and upload to App Store Connect.
+- **testflight**: sign/archive and upload to App Store Connect. Select
+  **manual** (default) to use the three manual signing secrets above, or
+  **automatic** for cloud signing.
 
 Pushes touching the workflow, Godot settings, iOS version script, icon or export preset also run
 an **unsigned validation** only. They never upload. Changes to other app files
@@ -77,8 +127,8 @@ backwards, could collide or be larger; coordinate other uploaders. GitHub may
 replace a pending run when another is queued, but does not cancel the active run.
 
 The workflow does not publish GitHub artifacts or create releases. The archive,
-API key and temporary signing keychain are deleted from the runner even on
-failure (the GitHub-hosted runner is also discarded). GitHub retains normal
+API key, decoded signing files, installed profile copies and temporary signing
+keychain are deleted from the runner even on failure (the GitHub-hosted runner is also discarded). GitHub retains normal
 workflow logs according to repository policy, and Apple retains uploaded builds
 in App Store Connect. No repository secrets or signing material are included in
 the application. Builds run on GitHub-hosted macOS minutes, subject to account
