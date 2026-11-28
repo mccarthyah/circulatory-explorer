@@ -1,7 +1,7 @@
 # AnatoVue iOS / TestFlight workflow
 
 This is an initial upload pipeline, not a verified App Store submission. It
-builds the Godot 4.7.2 iOS project on a GitHub-hosted Mac and uploads it to
+builds the Godot 4.7.2 iOS project with Xcode 26.6 on a GitHub-hosted Mac and uploads it to
 App Store Connect. Uploading does not automatically make a build available:
 Apple must process it, and TestFlight tester setup/review may still be needed.
 The current app was designed for mouse/keyboard and controllers; touch navigation

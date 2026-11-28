@@ -36,9 +36,10 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       TEAM_ID: '9DYUUE6Y85'
       BUNDLE_ID: 'top.velocedigital.anatovue'
       APP_VERSION: ${{ inputs.version || '0.1.0' }}
@@ -96,7 +97,7 @@ jobs:
             if [ "$code" -ne 0 ]; then
               echo "::error::Unsigned Xcode validation failed with exit code $code"
               if [ -f "$log" ]; then
-                grep -aiE '^ld:|^Undefined symbols|^  "|^    "|^  symbol|^clang\+\+: error:|: error:|fatal:' "$log" | cut -c1-600 | head -n 7 | while IFS= read -r line; do echo "::error::$line"; done || true
+                grep -aiE '^ld: error:|^Undefined symbols|^  "|^    "|^  symbol|^clang\+\+: error:|: error:|fatal:' "$log" | cut -c1-600 | head -n 7 | while IFS= read -r line; do echo "::error::$line"; done || true
               fi
             fi
           }
