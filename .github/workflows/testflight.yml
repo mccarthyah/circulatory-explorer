@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           log="$WORK_DIR/godot-export.log"
-          trap 'code=$?; if [ "$code" -ne 0 ]; then echo "::error::Godot export stage failed with exit code $code"; if [ -f "$log" ]; then grep -aiE "ERROR|FAILED|dyld:|crash|abort|exception|not found" "$log" | tail -n 7 | while IFS= read -r line; do echo "::error::$line"; done || true; fi; fi' EXIT
+          trap 'code=$?; if [ "$code" -ne 0 ]; then echo "::error::Godot export stage failed with exit code $code"; if [ -f "$log" ]; then grep -aiA 8 -E "configuration errors:|ERROR|FAILED|dyld:|crash|abort|exception|not found" "$log" | tail -n 7 | while IFS= read -r line; do echo "::error::$line"; done || true; fi; fi' EXIT
           "$GODOT" --headless --path "$GITHUB_WORKSPACE" --editor --import 2>&1 | tee "$log"
           mkdir -p "$WORK_DIR/export"
           "$GODOT" --headless --path "$GITHUB_WORKSPACE" --export-release iOS "$WORK_DIR/export/AnatoVue.ipa" 2>&1 | tee -a "$log"
