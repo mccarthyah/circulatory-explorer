@@ -90,9 +90,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          log="$WORK_DIR/xcode-build.log"
+          trap 'code=$?; if [ "$code" -ne 0 ]; then echo "::error::Unsigned Xcode validation failed with exit code $code"; if [ -f "$log" ]; then grep -aiE "error:|failed|fatal:" "$log" | tail -n 7 | while IFS= read -r line; do echo "::error::$line"; done || true; fi; fi' EXIT
           xcodebuild -project "$WORK_DIR/export/AnatoVue.xcodeproj" -scheme AnatoVue \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath "$WORK_DIR/derived" CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath "$WORK_DIR/derived" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$log"
           app="$WORK_DIR/derived/Build/Products/Release-iphoneos/AnatoVue.app"
           test -d "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
