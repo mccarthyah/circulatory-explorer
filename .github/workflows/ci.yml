@@ -30,8 +30,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          set +e
           ./tests/run.sh 2>&1 | tee "$RUNNER_TEMP/headless.log"
           result=${PIPESTATUS[0]}
+          set -e
           if [ "$result" -ne 0 ] || grep -qE '(SCRIPT ERROR|ERROR:|FAIL:)' "$RUNNER_TEMP/headless.log"; then
             echo "::error::Headless tests exited with code $result"
             while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$RUNNER_TEMP/headless.log")
