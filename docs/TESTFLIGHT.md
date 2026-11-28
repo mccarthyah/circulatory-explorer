@@ -120,8 +120,8 @@ are not automatically validated by this iOS job.
 Marketing versions must be three non-negative decimal integers without leading
 zeros, e.g. `0.1.0` or `0.2.0`; Apple may impose additional rules on released
 versions. Each execution uses the Unix timestamp in seconds as its numeric build
-number (`CFBundleVersion`), generated after the workflow's concurrency lock is
-acquired. This makes consecutive runs and old-run reruns increase without
+number (`CFBundleVersion`), generated after the upload concurrency lock is
+acquired for TestFlight runs. This makes consecutive runs and old-run reruns increase without
 committing a counter. Builds from another pipeline or machine, or a clock moving
 backwards, could collide or be larger; coordinate other uploaders. GitHub may
 replace a pending run when another is queued, but does not cancel the active run.

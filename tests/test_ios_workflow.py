@@ -114,4 +114,14 @@ with tempfile.TemporaryDirectory() as tmp:
     with (tmpdir / 'UploadOptions.plist').open('rb') as f:
         options = plistlib.load(f)
     assert options['signingStyle'] == 'automatic' and 'provisioningProfiles' not in options
+with tempfile.TemporaryDirectory() as tmp:
+    log = Path(tmp) / 'archive.log'
+    reporter = root / 'scripts/ios/report_xcode_error.py'
+    for text, expected in [('error: No profile for team sensitive-team matching sensitive-uuid', 'cannot find the requested provisioning profile'),
+                           ('error: No signing certificate sensitive-name', 'cannot find a valid signing certificate'),
+                           ('error: unknown sensitive-value', 'Open the archive step')]:
+        log.write_text(text)
+        result = subprocess.run(['python3', str(reporter), str(log)], capture_output=True, text=True)
+        assert result.returncode == 0 and expected in result.stdout
+        assert 'sensitive-' not in result.stdout + result.stderr
 print('PASS: iOS preset, version, secret selection, and manual signing checks')

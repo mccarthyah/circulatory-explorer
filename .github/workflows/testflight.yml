@@ -37,10 +37,10 @@ on:
 permissions:
   contents: read
 
-# Serialize all submissions, including reruns of older workflow runs. GitHub
-# may replace a pending run when another is queued; it never cancels the active one.
+# Serialize uploads, including reruns, without making unsigned validation block
+# a release. GitHub can replace a pending upload; it never cancels the active one.
 concurrency:
-  group: anatovue-testflight
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight' && 'anatovue-testflight' || format('anatovue-validate-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -211,6 +211,14 @@ jobs:
           ASC_ISSUER_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
+          log="$WORK_DIR/archive.log"
+          report_archive_failure() {
+            code=$?
+            if [[ "$code" -ne 0 && -f "$log" ]]; then
+              python3 scripts/ios/report_xcode_error.py "$log" || true
+            fi
+          }
+          trap report_archive_failure EXIT
           args=(-project "$WORK_DIR/export/AnatoVue.xcodeproj" -scheme AnatoVue
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
             -archivePath "$WORK_DIR/AnatoVue.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID")
@@ -229,11 +237,11 @@ jobs:
             xcodebuild "${args[@]}" -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
               -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
               CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
-              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive 2>&1 | tee "$log"
           else
             xcodebuild "${args[@]}" -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
               -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-              CODE_SIGN_STYLE=Automatic archive
+              CODE_SIGN_STYLE=Automatic archive 2>&1 | tee "$log"
           fi
           app="$WORK_DIR/AnatoVue.xcarchive/Products/Applications/AnatoVue.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
