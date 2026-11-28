@@ -4,8 +4,8 @@ This is an initial upload pipeline, not a verified App Store submission. It
 builds the Godot 4.7.2 iOS project with Xcode 26.6 on a GitHub-hosted Mac and uploads it to
 App Store Connect. Uploading does not automatically make a build available:
 Apple must process it, and TestFlight tester setup/review may still be needed.
-The current app was designed for mouse/keyboard and controllers; touch navigation
-and iPhone/iPad layout still need real-device work and testing.
+The app includes a touch-oriented layout and navigation for iPhone and iPad.
+Real-device display, safe-area and gesture behavior still need testing.
 
 ## Apple account setup
 

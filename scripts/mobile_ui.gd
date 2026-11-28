@@ -6,9 +6,11 @@ static func enabled() -> bool:
 
 static func configure(window: Window) -> void:
 	if enabled():
-		# A square reference makes the shorter screen dimension approximately
-		# 390 logical units in both orientations; expand exposes the long side.
-		window.content_scale_size = Vector2i(390, 390)
+		# A square reference keeps the shorter dimension stable on rotation.
+		# iPads have a larger point-space display and can show more content
+		# without making text or touch targets phone-sized in physical inches.
+		var short_side := 680 if OS.get_model_name().begins_with("iPad") else 390
+		window.content_scale_size = Vector2i(short_side, short_side)
 
 static func safe_insets(viewport: Viewport) -> Vector4:
 	if not enabled() or DisplayServer.get_name() == "headless":

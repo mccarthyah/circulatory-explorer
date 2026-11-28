@@ -118,6 +118,14 @@ hidden structures**. An unavailable structure ID is skipped and reported.
 
 ### Gamepad
 
+### iPhone and iPad
+
+In Explore, drag with one finger to look around, pinch apart/together to move
+closer/farther, and drag with two fingers to pan. Tap a structure to inspect it.
+Use **Controls** for search, visibility, graphics and **Reset view**. Tour and
+Inside have on-screen pause and station controls. Controls and text use a mobile
+layout; its appearance and gestures still need verification on real devices.
+
 Standard Xbox-style controllers (and mapped equivalents) can be used alongside
 keyboard and mouse. Button names describe the Xbox layout; on PlayStation, A/B/Y
 correspond to Cross/Circle/Triangle. Stick deadzones are set to 20% and the look

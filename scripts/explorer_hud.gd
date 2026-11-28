@@ -354,7 +354,7 @@ func _build_left_panel() -> void:
 		left_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		left_panel.offset_left = 8
 		left_panel.offset_right = -8
-		left_panel.offset_top = 126
+		left_panel.offset_top = 136
 		left_panel.offset_bottom = -8
 	left_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(left_panel)
@@ -594,7 +594,7 @@ func _build_info_panel() -> void:
 		info_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		info_panel.offset_left = 8
 		info_panel.offset_right = -8
-		info_panel.offset_top = 126
+		info_panel.offset_top = 136
 		info_panel.offset_bottom = -8
 	info_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(info_panel)

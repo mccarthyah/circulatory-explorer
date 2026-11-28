@@ -53,12 +53,22 @@ func _run() -> void:
 	check(hud.mobile_controls_button.custom_minimum_size.y >= 44, "mobile toolbar buttons are touch-sized")
 	check(hud.list.get_theme_font_size("font_size") >= 16, "search results readable")
 	check(hud.mode_buttons.size() == 3, "mobile mode controls exist")
+	check(hud.top_bar.get_global_rect().end.x <= hud.root.get_global_rect().end.x + 1.0, "portrait toolbar fits")
+	check(hud.top_bar.get_global_rect().end.y <= hud.left_panel.get_global_rect().position.y + 1.0, "portrait controls do not overlap toolbar")
 	hud.mobile_controls_button.pressed.emit()
 	await process_frame
 	check(hud.left_panel.visible, "mobile controls open")
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible, "mobile controls close")
+	root.size = Vector2i(844, 390)
+	await process_frame
+	await process_frame
+	check(hud.top_bar.get_global_rect().end.x <= hud.root.get_global_rect().end.x + 1.0, "landscape toolbar fits")
+	check(hud.left_panel.get_global_rect().end.y <= hud.root.get_global_rect().end.y + 1.0, "landscape drawer fits")
+	hud.set_mode("tour")
+	check(hud.caption_panel.visible and hud.mobile_pause_button != null, "mobile tour controls available")
+	hud.set_mode("free")
 	var cam = CAMERA.new()
 	root.add_child(cam)
 	cam.touch_over_ui = func(p: Vector2) -> bool: return p.x < 50.0
@@ -87,6 +97,14 @@ func _run() -> void:
 	touch(cam, 1, Vector2(200, 200), false)
 	touch(cam, 0, Vector2(100, 200), false)
 	check(taps == 1 and cam._touches.is_empty(), "pinch does not select and fingers clear")
+	cam.position = Vector3.ZERO
+	touch(cam, 0, Vector2(100, 200), true)
+	touch(cam, 1, Vector2(200, 200), true)
+	drag(cam, 0, Vector2(110, 200))
+	drag(cam, 1, Vector2(210, 200))
+	check(cam.position.x < 0.0, "two-finger drag pans")
+	touch(cam, 1, Vector2(210, 200), false)
+	touch(cam, 0, Vector2(110, 200), false)
 	touch(cam, 0, Vector2(150, 200), true)
 	touch(cam, 0, Vector2(150, 200), false, true)
 	check(taps == 1, "canceled touch does not select")
