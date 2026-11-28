@@ -63,7 +63,7 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.touch_over_ui = func(p: Vector2) -> bool: return p.x < 50.0
 	cam.touch_tapped.connect(func(_p: Vector2) -> void: taps += 1)
-	var origin := cam.position
+	var origin: Vector3 = cam.position
 	touch(cam, 0, Vector2(10, 100), true)
 	drag(cam, 0, Vector2(30, 100))
 	touch(cam, 0, Vector2(30, 100), false)
@@ -81,7 +81,7 @@ func _run() -> void:
 	touch(cam, 1, Vector2(200, 200), true)
 	drag(cam, 1, Vector2(240, 200))
 	check(cam.position.z < 0.0, "pinch out zooms forward")
-	var after_out := cam.position.z
+	var after_out: float = cam.position.z
 	drag(cam, 1, Vector2(200, 200))
 	check(cam.position.z > after_out, "pinch in zooms backward")
 	touch(cam, 1, Vector2(200, 200), false)
