@@ -236,14 +236,10 @@ jobs:
               fi
             done
             echo 'Validated provisioning profile is present in both Xcode profile directories.'
-            # For manually signed targets, Xcode may download missing or updated
-            # profiles using the API key. Keep the specific validated UUID.
-            profile_specifier="$PROFILE_UUID"
-            if [[ "$MODE" == archive-check ]]; then
-              # Diagnostic: see if this Xcode version resolves the profile by
-              # its embedded name when the UUID was not recognized.
-              profile_specifier=$(cat "$WORK_DIR/profile-name.txt")
-            fi
+            # Xcode on the runner found this profile by its embedded name but
+            # not its UUID. Verify the embedded UUID after archiving so a
+            # same-named profile cannot silently be used instead.
+            profile_specifier=$(cat "$WORK_DIR/profile-name.txt")
             xcodebuild "${args[@]}" -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
               -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
               CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
@@ -257,6 +253,14 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$APP_VERSION"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
+          if [[ "$SIGNING" == manual ]]; then
+            security cms -D -i "$app/embedded.mobileprovision" -o "$WORK_DIR/embedded-profile.plist"
+            embedded_uuid=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$WORK_DIR/embedded-profile.plist" | tr '[:lower:]' '[:upper:]')
+            if [[ "$embedded_uuid" != "$PROFILE_UUID" ]]; then
+              echo '::error::The archived app embedded a different provisioning profile than the validated profile.'
+              exit 1
+            fi
+          fi
       - name: Upload archive to App Store Connect
         if: ${{ env.MODE == 'testflight' }}
         shell: bash
