@@ -57,6 +57,7 @@ const HOLE_INTERIOR := 1.6
 # preload instead of relying on the global class cache, so the project also runs
 # from a plain `godot --path` (i.e. before the editor has ever opened it)
 const CREDITS_DIALOG := preload("res://scripts/credits_dialog.gd")
+const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
 const BOX_SELECTION := preload("res://scripts/box_selection.gd")
 const PRESETS_SCRIPT := preload("res://scripts/visibility_presets.gd")
 const MODEL_SCRIPT := preload("res://scripts/anatomy_model.gd")
@@ -116,6 +117,7 @@ func _ready() -> void:
 	if region.is_empty():
 		call_deferred("_return_to_menu")
 		return
+	MOBILE_UI.configure(get_window())
 	_configure_controller_ui()
 	hud = HUD_SCRIPT.new()
 	add_child(hud)
@@ -142,6 +144,9 @@ func _ready() -> void:
 	hud.part_picked.connect(_on_part_picked)
 	hud.quality_changed.connect(_on_quality_changed)
 	hud.render_scale_changed.connect(_on_render_scale_changed)
+	hud.pause_toggled.connect(_on_touch_pause)
+	hud.station_step.connect(_on_touch_station)
+	hud.reset_requested.connect(func() -> void: _go_free(true))
 
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -173,6 +178,8 @@ func _ready() -> void:
 	cam.far = 2000.0
 	add_child(cam)
 	cam.current = true
+	cam.touch_over_ui = _touch_over_ui
+	cam.touch_tapped.connect(_on_touch_tap)
 	_build_headlight()
 
 	_build_labels()
@@ -292,7 +299,10 @@ func _show_credits() -> void:
 		credits_dialog.visibility_changed.connect(_on_credits_visibility_changed)
 	_credits_cam_was_enabled = cam.enabled
 	cam.enabled = false
-	credits_dialog.popup_centered(Vector2i(760, 580))
+	if MOBILE_UI.enabled():
+		credits_dialog.popup_centered_ratio(0.9)
+	else:
+		credits_dialog.popup_centered(Vector2i(760, 580))
 
 
 func _on_credits_visibility_changed() -> void:
@@ -370,6 +380,8 @@ func _go_path(interior: bool) -> void:
 	_context_was_on = model.is_context_visible()
 	_apply_context_opacity()
 	path.loop = interior
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause"
 	path.speed = 36.0 if interior else 20.0
 	path.hold_time = 0.0 if interior else 3.6
 	_cam_up = Vector3.UP
@@ -801,6 +813,48 @@ func _card(part: Dictionary) -> Dictionary:
 	return copy
 
 
+# ---------------------------------------------------------------- touch input
+func _touch_over_ui(point: Vector2) -> bool:
+	return hud.point_over_ui(point) or (credits_dialog != null and credits_dialog.visible) or hud.preset_confirm.visible
+
+
+func _on_touch_tap(point: Vector2) -> void:
+	if mode != "free" or not _fly.is_empty() or not _intro_done:
+		return
+	var hit: Dictionary = model.pick(cam.project_ray_origin(point), cam.project_ray_normal(point))
+	if hit.is_empty():
+		return
+	selected_part = hit
+	hover = {}
+	model.highlight(hit)
+	hud.show_part(_card(hit))
+
+
+func _on_touch_pause() -> void:
+	if mode == "free":
+		return
+	if not _fly.is_empty():
+		_fly = {}
+		path.start(0.0)
+		path.playing = false
+	else:
+		path.playing = not path.playing
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause" if path.playing else "Play"
+
+
+func _on_touch_station(direction: int) -> void:
+	if mode == "free":
+		return
+	if not _fly.is_empty():
+		_fly = {}
+		path.start(0.0)
+	if direction < 0:
+		path.prev_station()
+	else:
+		path.next_station()
+
+
 # ---------------------------------------------------------------------- tour
 func _on_station(index: int, st: Dictionary) -> void:
 	hud.set_caption(String(st["title"]), String(st["text"]), index, path.stations.size())
@@ -936,6 +990,8 @@ func _look_at_smooth(target: Vector3, delta: float) -> void:
 
 
 func _update_hover(delta: float) -> void:
+	if MOBILE_UI.enabled():
+		return # Touch selection is explicit; there is no mouse-hover crosshair.
 	# Keep the inspected card stable while interacting with its buttons.
 	if _controller_menu or (not cam.captured and hud.mouse_over_ui()):
 		return
@@ -1128,6 +1184,10 @@ func _handle_controller_button(event: InputEvent) -> void:
 
 # -------------------------------------------------------------------- keyboard
 func _unhandled_input(event: InputEvent) -> void:
+	# Godot synthesizes mouse clicks for GUI controls on touch screens. They
+	# must not capture the pointer or trigger the desktop flight controls.
+	if MOBILE_UI.enabled() and event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if credits_dialog != null and credits_dialog.visible:
 		return
 	if not _intro_done:

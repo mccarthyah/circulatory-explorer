@@ -25,6 +25,9 @@ signal pause_toggled()
 signal quality_changed(quality: String)
 signal render_scale_changed(scale: float)
 signal station_step(direction: int)
+signal reset_requested()
+
+const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
 
 const TEXT := Color(0.94, 0.95, 0.97)
 const DIM := Color(0.63, 0.68, 0.77)
@@ -85,14 +88,21 @@ var _list_ids: Array = []
 var _mode := "free"
 var _current_id := ""
 var panel_visible := true
+var mobile := false
+var mobile_controls_button: Button
+var mobile_pause_button: Button
 
 
 func _ready() -> void:
+	mobile = MOBILE_UI.enabled()
 	layer = 10
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	if mobile:
+		_apply_safe_area()
+		get_viewport().size_changed.connect(_apply_safe_area)
 
 	_build_vignette()
 	_build_top_bar()
@@ -124,6 +134,14 @@ func _ready() -> void:
 	set_caption_visible(false)
 	show_info(false)
 	set_vignette(false)
+	if mobile:
+		MOBILE_UI.enlarge_controls(root)
+		left_panel.visible = false
+
+
+func _apply_safe_area() -> void:
+	if root != null:
+		MOBILE_UI.inset_full_rect(root)
 
 
 # --------------------------------------------------------------------- widgets
@@ -228,6 +246,9 @@ func _build_vignette() -> void:
 
 
 func _build_top_bar() -> void:
+	if mobile:
+		_build_mobile_top_bar()
+		return
 	top_bar = _panel(0.90)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 16
@@ -271,6 +292,56 @@ func _build_top_bar() -> void:
 	row.add_child(status_label)
 
 
+func _build_mobile_top_bar() -> void:
+	top_bar = _panel(0.95)
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 8
+	top_bar.offset_right = -8
+	top_bar.offset_top = 8
+	root.add_child(top_bar)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	top_bar.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	col.add_child(row)
+	var menu_button := Button.new()
+	menu_button.text = "Menu"
+	menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	row.add_child(menu_button)
+	var title := _label("AnatoVue", 18, TEXT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(title)
+	mobile_controls_button = Button.new()
+	mobile_controls_button.text = "Controls"
+	mobile_controls_button.pressed.connect(_toggle_mobile_controls)
+	row.add_child(mobile_controls_button)
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 4)
+	for entry in [["Explore", "free"], ["Tour", "tour"], ["Inside", "interior"]]:
+		var button := _mode_button(entry[0], entry[1])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		modes.add_child(button)
+	col.add_child(modes)
+	# These labels remain available to the rest of the HUD API, but the
+	# desktop status line does not fit a phone's navigation bar.
+	subtitle_label = _label("", 11, DIM)
+	status_label = _label("", 11, DIM)
+	subtitle_label.visible = false
+	status_label.visible = false
+	col.add_child(subtitle_label)
+	col.add_child(status_label)
+
+
+func _toggle_mobile_controls() -> void:
+	left_panel.visible = not left_panel.visible
+	mobile_controls_button.text = "Close" if left_panel.visible else "Controls"
+	if left_panel.visible:
+		info_panel.visible = false
+
+
 func _build_left_panel() -> void:
 	left_panel = _panel()
 	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -279,6 +350,12 @@ func _build_left_panel() -> void:
 	left_panel.offset_top = 92
 	left_panel.offset_bottom = -16
 	left_panel.custom_minimum_size = Vector2(290, 0)
+	if mobile:
+		left_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		left_panel.offset_left = 8
+		left_panel.offset_right = -8
+		left_panel.offset_top = 126
+		left_panel.offset_bottom = -8
 	left_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(left_panel)
 
@@ -290,6 +367,21 @@ func _build_left_panel() -> void:
 	col.add_theme_constant_override("separation", 8)
 	scroll.add_child(col)
 
+	if mobile:
+		var touch_help := _label("Drag to look · Pinch to zoom · Two fingers to pan · Tap to inspect", 16, TEXT)
+		touch_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(touch_help)
+		var reset_button := Button.new()
+		reset_button.text = "Reset view"
+		reset_button.pressed.connect(func() -> void:
+			left_panel.visible = false
+			mobile_controls_button.text = "Controls"
+			reset_requested.emit())
+		col.add_child(reset_button)
+		credits_button = Button.new()
+		credits_button.text = "Credits and data licenses"
+		credits_button.pressed.connect(func() -> void: credits_requested.emit())
+		col.add_child(credits_button)
 	col.add_child(_section("FIND A STRUCTURE"))
 	search_box = LineEdit.new()
 	search_box.placeholder_text = "search  e.g. aorta, FMA3734"
@@ -301,6 +393,8 @@ func _build_left_panel() -> void:
 	list = ItemList.new()
 	list.custom_minimum_size = Vector2(0, 196)
 	list.add_theme_font_size_override("font_size", 12)
+	if mobile:
+		list.add_theme_constant_override("v_separation", 16)
 	list.allow_reselect = true
 	list.item_selected.connect(func(i: int) -> void:
 		if i >= 0 and i < _list_ids.size():
@@ -363,6 +457,8 @@ func _build_left_panel() -> void:
 	col.add_child(undo_box_button)
 	var box_help := _label("Shift + drag: hide all intersecting vessels, including behind others. Esc cancels.", 10, DIM)
 	box_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box_help.visible = not mobile
+	undo_box_button.visible = not mobile
 	col.add_child(box_help)
 
 	col.add_child(_label("Hidden structure saves · this view", 12, TEXT))
@@ -449,10 +545,12 @@ func _build_left_panel() -> void:
 			10, Color(0.52, 0.57, 0.66))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(262, 0)
+	help.visible = not mobile
 	col.add_child(help)
 	var pad_help := _label("Controller: Start = menu  ·  Y = mode  ·  A = inspect/pause", 10, Color(0.52, 0.57, 0.66))
 	pad_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pad_help.custom_minimum_size = Vector2(262, 0)
+	pad_help.visible = not mobile
 	col.add_child(pad_help)
 
 
@@ -492,12 +590,29 @@ func _build_info_panel() -> void:
 	info_panel.offset_left = -358
 	info_panel.offset_right = -16
 	info_panel.offset_top = 92
+	if mobile:
+		info_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		info_panel.offset_left = 8
+		info_panel.offset_right = -8
+		info_panel.offset_top = 126
+		info_panel.offset_bottom = -8
 	info_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(info_panel)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 7)
-	info_panel.add_child(col)
+	if mobile:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		info_panel.add_child(scroll)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(col)
+		var close := Button.new()
+		close.text = "Close details"
+		close.pressed.connect(func() -> void: info_panel.visible = false)
+		col.add_child(close)
+	else:
+		info_panel.add_child(col)
 
 	col.add_child(_section("INSPECTING"))
 	name_label = _label("", 18, TEXT)
@@ -550,6 +665,12 @@ func _build_caption() -> void:
 	caption_panel.offset_right = 470
 	caption_panel.offset_bottom = -16
 	caption_panel.offset_top = -16
+	if mobile:
+		caption_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		caption_panel.offset_left = 8
+		caption_panel.offset_right = -8
+		caption_panel.offset_top = -8
+		caption_panel.offset_bottom = -8
 	caption_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	caption_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(caption_panel)
@@ -589,6 +710,23 @@ func _build_caption() -> void:
 	fg.set_corner_radius_all(2)
 	progress_bar.add_theme_stylebox_override("fill", fg)
 	col.add_child(progress_bar)
+	if mobile:
+		var row := HBoxContainer.new()
+		for entry in [["Previous", -1], ["Pause", 0], ["Next", 1]]:
+			var b := Button.new()
+			b.text = entry[0]
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if entry[1] == 0:
+				mobile_pause_button = b
+				b.pressed.connect(func() -> void: pause_toggled.emit())
+			else:
+				b.pressed.connect(_request_station.bind(int(entry[1])))
+			row.add_child(b)
+		col.add_child(row)
+
+
+func _request_station(direction: int) -> void:
+	station_step.emit(direction)
 
 
 func _build_fade() -> void:
@@ -694,6 +832,9 @@ func populate(matches: Array) -> void:
 
 func show_info(on: bool) -> void:
 	info_panel.visible = on and panel_visible
+	if mobile and on and left_panel.visible:
+		left_panel.visible = false
+		mobile_controls_button.text = "Controls"
 
 
 func show_part(part: Dictionary) -> void:
@@ -758,6 +899,9 @@ func fade_to(alpha: float, seconds: float) -> void:
 
 
 func toggle_panels() -> void:
+	if mobile:
+		_toggle_mobile_controls()
+		return
 	panel_visible = not panel_visible
 	left_panel.visible = panel_visible
 	info_panel.visible = panel_visible and _current_id != ""
@@ -779,9 +923,12 @@ func release_controller_menu() -> void:
 
 
 func mouse_over_ui() -> bool:
-	var m := root.get_viewport().get_mouse_position()
+	return point_over_ui(root.get_viewport().get_mouse_position())
+
+
+func point_over_ui(point: Vector2) -> bool:
 	for c in [top_bar, left_panel, info_panel, caption_panel]:
-		if (c as Control).visible and (c as Control).get_global_rect().has_point(m):
+		if (c as Control).visible and (c as Control).get_global_rect().has_point(point):
 			return true
 	return false
 
