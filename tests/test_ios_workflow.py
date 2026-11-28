@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
     invalid_env = env | {'IOS_DISTRIBUTION_CERTIFICATE_BASE64': 'not!base64'}
     assert run_script('prepare_manual_files.py', invalid_env).returncode != 0
     (tmpdir / 'certificate.der').write_bytes(b'fake-cert')
-    profile = {'UUID': '75e6f476-72b8-4812-b1a4-1a3fb1253c97',
+    profile = {'Name': 'AnatoVue App Store', 'UUID': '75e6f476-72b8-4812-b1a4-1a3fb1253c97',
                'TeamIdentifier': [env['TEAM_ID']],
                'ExpirationDate': datetime.utcnow() + timedelta(days=1),
                'Entitlements': {'application-identifier': env['TEAM_ID'] + '.' + env['BUNDLE_ID'], 'get-task-allow': False},
@@ -98,8 +98,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result.returncode == 0 and 'platform: OSX' in result.stdout and 'entitlement: not present' in result.stdout
     uuid = '75E6F476-72B8-4812-B1A4-1A3FB1253C97'
     assert (tmpdir / 'profile-uuid.txt').read_text() == uuid
+    assert (tmpdir / 'profile-name.txt').read_text() == 'AnatoVue App Store'
     assert 'PROFILE_UUID=' + uuid in (tmpdir / 'env').read_text()
-    for bad in [profile | {'TeamIdentifier': ['WRONG']},
+    for bad in [profile | {'Name': 'bad\nname'},
+                profile | {'TeamIdentifier': ['WRONG']},
                 profile | {'DeveloperCertificates': [b'wrong']},
                 profile | {'ExpirationDate': datetime.utcnow() - timedelta(days=1)},
                 profile | {'ProvisionedDevices': ['test-device']},

@@ -28,6 +28,9 @@ try:
     team = os.environ['TEAM_ID']
     bundle = os.environ['BUNDLE_ID']
     profile_uuid = str(uuid.UUID(profile['UUID'])).upper()
+    profile_name = profile['Name']
+    if not isinstance(profile_name, str) or not profile_name.strip() or any(ord(c) < 32 or ord(c) == 127 for c in profile_name):
+        raise ValueError('The profile name is missing or invalid.')
     expires = profile['ExpirationDate']
     if expires.tzinfo is None:
         expires = expires.replace(tzinfo=timezone.utc)
@@ -42,6 +45,7 @@ try:
 except (KeyError, ValueError, TypeError, OSError, plistlib.InvalidFileException) as e:
     sys.exit(f'::error::Manual signing profile check failed: {e}')
 (root / 'profile-uuid.txt').write_text(profile_uuid, encoding='utf-8')
+(root / 'profile-name.txt').write_text(profile_name, encoding='utf-8')
 with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
     output.write(f'PROFILE_UUID={profile_uuid}\n')
 print('Profile matches the configured team, bundle and distribution certificate.')
