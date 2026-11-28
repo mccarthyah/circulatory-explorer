@@ -36,7 +36,7 @@ jobs:
           set -e
           if [ "$result" -ne 0 ] || grep -qE '(SCRIPT ERROR|ERROR:|FAIL:)' "$RUNNER_TEMP/headless.log"; then
             echo "::error::Headless tests exited with code $result"
-            while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$RUNNER_TEMP/headless.log")
+            while IFS= read -r line; do echo "::error::$line"; done < <(grep -E '(SCRIPT ERROR|Parse Error|ERROR:|FAIL:| at: )' "$RUNNER_TEMP/headless.log" | tail -n 7)
             exit 1
           fi
       - name: Verify credits and anatomy inside exported pack
