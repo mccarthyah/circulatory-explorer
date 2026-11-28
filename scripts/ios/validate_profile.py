@@ -17,6 +17,14 @@ try:
         profile = plistlib.load(f)
     cert = (root / 'certificate.der').read_bytes()
     entitlement = profile['Entitlements']
+    # Only publish safe, coarse metadata, not profile contents or identifiers.
+    platforms = profile.get('Platform', [])
+    if not isinstance(platforms, list):
+        raise ValueError('The profile platform metadata is invalid.')
+    platform_label = ', '.join(x for x in ('iOS', 'OSX', 'tvOS', 'xrOS') if x in platforms) or 'unknown'
+    print(f'::notice::Provisioning profile platform: {platform_label}.')
+    beta = entitlement.get('beta-reports-active')
+    print(f"::notice::App Store beta entitlement: {'present' if beta is True else 'not present'}.")
     team = os.environ['TEAM_ID']
     bundle = os.environ['BUNDLE_ID']
     profile_uuid = str(uuid.UUID(profile['UUID'])).upper()

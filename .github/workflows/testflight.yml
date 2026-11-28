@@ -10,13 +10,14 @@ on:
         default: '0.1.0'
         type: string
       mode:
-        description: 'Choose testflight to build and upload, or validate for an unsigned test'
+        description: 'testflight uploads; validate builds unsigned; signing-check checks credentials only'
         required: true
         type: choice
         default: testflight
         options:
           - testflight
           - validate
+          - signing-check
       signing:
         description: 'Choose manual to use your .p12 certificate and provisioning profile'
         required: true
@@ -70,7 +71,7 @@ jobs:
       - name: Set version in runner-local export preset
         run: python3 scripts/ios/set_version.py
       - name: Check App Store Connect secret set
-        if: ${{ env.MODE == 'testflight' }}
+        if: ${{ env.MODE == 'testflight' || env.MODE == 'signing-check' }}
         id: credentials
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -81,7 +82,7 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: python3 scripts/ios/select_credentials.py
       - name: Prepare App Store Connect authentication
-        if: ${{ env.MODE == 'testflight' }}
+        if: ${{ env.MODE == 'testflight' || env.MODE == 'signing-check' }}
         shell: bash
         env:
           ASC_KEY_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_KEY_ID || secrets.ASC_KEY_ID }}
@@ -97,7 +98,7 @@ jobs:
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$WORK_DIR/AuthKey.p8"
           openssl pkey -in "$WORK_DIR/AuthKey.p8" -noout >/dev/null
       - name: Prepare temporary signing keychain
-        if: ${{ env.MODE == 'testflight' }}
+        if: ${{ env.MODE == 'testflight' || env.MODE == 'signing-check' }}
         shell: bash
         env:
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -152,6 +153,7 @@ jobs:
             fi
           fi
       - name: Install Godot 4.7.2 and iOS export template
+        if: ${{ env.MODE != 'signing-check' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -169,6 +171,7 @@ jobs:
           rm "$WORK_DIR/$templates" "$WORK_DIR/$editor"
           echo "GODOT=$WORK_DIR/editor/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
       - name: Import project and export Xcode project
+        if: ${{ env.MODE != 'signing-check' }}
         shell: bash
         run: |
           set -euo pipefail

@@ -92,7 +92,10 @@ with tempfile.TemporaryDirectory() as tmp:
         with (tmpdir / 'profile.plist').open('wb') as f:
             plistlib.dump(p, f)
         return run_script('validate_profile.py')
-    assert validate(profile).returncode == 0
+    result = validate(profile | {'Platform': ['iOS'], 'Entitlements': profile['Entitlements'] | {'beta-reports-active': True}})
+    assert result.returncode == 0 and 'platform: iOS' in result.stdout and 'entitlement: present' in result.stdout
+    result = validate(profile | {'Platform': ['OSX']})
+    assert result.returncode == 0 and 'platform: OSX' in result.stdout and 'entitlement: not present' in result.stdout
     uuid = '75E6F476-72B8-4812-B1A4-1A3FB1253C97'
     assert (tmpdir / 'profile-uuid.txt').read_text() == uuid
     assert 'PROFILE_UUID=' + uuid in (tmpdir / 'env').read_text()
