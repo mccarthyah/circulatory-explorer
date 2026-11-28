@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with (tmpdir / 'UploadOptions.plist').open('rb') as f:
         options = plistlib.load(f)
     assert options['destination'] == 'upload' and options['signingStyle'] == 'manual'
-    assert options['provisioningProfiles'] == {env['BUNDLE_ID']: uuid}
+    assert options['provisioningProfiles'] == {env['BUNDLE_ID']: 'AnatoVue App Store'}
     assert run_script('write_export_options.py', env | {'SIGNING': 'automatic'}).returncode == 0
     with (tmpdir / 'UploadOptions.plist').open('rb') as f:
         options = plistlib.load(f)
