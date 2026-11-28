@@ -39,4 +39,29 @@ with tempfile.TemporaryDirectory() as tmp:
                            ('0.1.0', '0'), ('0.1.0', '1.2')]:
         assert run(version, build).returncode != 0, (version, build)
         assert (Path(tmp) / 'export_presets.cfg').read_text() == before
-print('PASS: iOS preset, icon, workflow, and version validation')
+selector = root / 'scripts/ios/select_credentials.py'
+standard_keys = ('APP_STORE_CONNECT_KEY_ID', 'APP_STORE_CONNECT_ISSUER_ID', 'APP_STORE_CONNECT_PRIVATE_KEY')
+short_keys = ('ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_PRIVATE_KEY')
+for key in standard_keys + short_keys:
+    assert f'secrets.{key}' in workflow
+assert "steps.credentials.outputs.set == 'standard'" in workflow
+with tempfile.TemporaryDirectory() as tmp:
+    output = Path(tmp) / 'output'
+    def select(values):
+        output.write_text('')
+        env = {k: v for k, v in os.environ.items() if k not in standard_keys + short_keys}
+        env.update(values, GITHUB_OUTPUT=str(output))
+        proc = subprocess.run(['python3', str(selector)], env=env, capture_output=True, text=True)
+        # Neither logs nor the step output may contain credential values.
+        for value in values.values():
+            assert value not in proc.stdout + proc.stderr + output.read_text()
+        return proc.returncode, output.read_text()
+    standard = {key: f'standard-test-{i}-private' for i, key in enumerate(standard_keys)}
+    short = {key: f'short-test-{i}-private' for i, key in enumerate(short_keys)}
+    assert select(standard) == (0, 'set=standard\n')
+    assert select(short) == (0, 'set=short\n')
+    assert select(standard | short) == (0, 'set=standard\n')
+    assert select({standard_keys[0]: 'partial-standard-private'} | short) == (0, 'set=short\n')
+    assert select({standard_keys[0]: 'partial-standard-private', short_keys[1]: 'partial-short-private'})[0] != 0
+    assert select({})[0] != 0
+print('PASS: iOS preset, icon, workflow, version validation, and secret selection')

@@ -59,6 +59,39 @@ jobs:
           mkdir -p "$RUNNER_TEMP/anatovue-ios"
       - name: Set version in runner-local export preset
         run: python3 scripts/ios/set_version.py
+      - name: Check App Store Connect secret set
+        if: ${{ env.MODE == 'testflight' }}
+        id: credentials
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 scripts/ios/select_credentials.py
+      - name: Prepare App Store Connect authentication
+        if: ${{ env.MODE == 'testflight' }}
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_KEY_ID || secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_PRIVATE_KEY || secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ASC_KEY_ID" =~ ^[A-Za-z0-9]{10}$ || ! "$ASC_ISSUER_ID" =~ ^[A-Fa-f0-9-]{36}$ ]]; then
+            echo '::error::Invalid App Store Connect key ID or issuer ID.'
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$WORK_DIR/AuthKey.p8"
+          openssl pkey -in "$WORK_DIR/AuthKey.p8" -noout >/dev/null
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
+          security set-keychain-settings -lut 7200 "$WORK_DIR/signing.keychain-db"
+          security unlock-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
+          security list-keychains -d user -s "$WORK_DIR/signing.keychain-db"
+          security default-keychain -d user -s "$WORK_DIR/signing.keychain-db"
       - name: Install Godot 4.7.2 and iOS export template
         shell: bash
         run: |
@@ -111,38 +144,12 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$APP_VERSION"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
           echo "Unsigned iOS device build validated: $APP_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Prepare App Store Connect authentication
-        if: ${{ env.MODE == 'testflight' }}
-        shell: bash
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
-            echo '::error::Set ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY in GitHub Actions secrets.'
-            exit 1
-          fi
-          if [[ ! "$ASC_KEY_ID" =~ ^[A-Za-z0-9]{10}$ || ! "$ASC_ISSUER_ID" =~ ^[A-Fa-f0-9-]{36}$ ]]; then
-            echo '::error::Invalid App Store Connect key ID or issuer ID.'
-            exit 1
-          fi
-          umask 077
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$WORK_DIR/AuthKey.p8"
-          openssl pkey -in "$WORK_DIR/AuthKey.p8" -noout >/dev/null
-          password=$(openssl rand -hex 32)
-          security create-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
-          security set-keychain-settings -lut 7200 "$WORK_DIR/signing.keychain-db"
-          security unlock-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
-          security list-keychains -d user -s "$WORK_DIR/signing.keychain-db"
-          security default-keychain -d user -s "$WORK_DIR/signing.keychain-db"
       - name: Archive with automatic Apple signing
         if: ${{ env.MODE == 'testflight' }}
         shell: bash
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_KEY_ID || secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
           xcodebuild -project "$WORK_DIR/export/AnatoVue.xcodeproj" -scheme AnatoVue \
@@ -159,8 +166,8 @@ jobs:
         if: ${{ env.MODE == 'testflight' }}
         shell: bash
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_KEY_ID || secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ steps.credentials.outputs.set == 'standard' && secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
           cat > "$WORK_DIR/UploadOptions.plist" <<'PLIST'

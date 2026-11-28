@@ -23,18 +23,33 @@ and iPhone/iPad layout still need real-device work and testing.
 3. Create the iOS app record named **AnatoVue** in App Store Connect using that
    same bundle ID. Accept any outstanding Apple agreements and configure the
    app's required metadata. Bundle IDs cannot be changed after app creation.
-4. In GitHub repository **Settings → Secrets and variables → Actions**, add:
+4. In the **same repository** (`mccarthyah/circulatory-explorer`), open
+   **Settings → Secrets and variables → Actions** and configure one complete
+   set of repository secrets. The names from your earlier setup are supported:
 
    | Secret | Value |
    | --- | --- |
-   | `ASC_KEY_ID` | Key ID of the replacement App Store Connect **team** API key |
-   | `ASC_ISSUER_ID` | Issuer ID from App Store Connect → Users and Access → Integrations → App Store Connect API |
-   | `ASC_PRIVATE_KEY` | Full contents of the replacement `.p8` file, including BEGIN/END lines |
+   | `APP_STORE_CONNECT_KEY_ID` | Key ID of the replacement App Store Connect **team** API key |
+   | `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID from App Store Connect → Users and Access → Integrations → App Store Connect API |
+   | `APP_STORE_CONNECT_PRIVATE_KEY` | Full, unencoded contents of that same replacement `.p8` file, including BEGIN/END lines |
+
+   Alternatively, the earlier workflow names `ASC_KEY_ID`, `ASC_ISSUER_ID`, and
+   `ASC_PRIVATE_KEY` are supported as a complete set. Do not mix names between
+   sets. If both sets are complete, `APP_STORE_CONNECT_*` takes precedence;
+   remove or update a stale set rather than assuming the other will be used.
+   The selector only checks presence, not whether the secrets belong together,
+   are current or have sufficient Apple permissions. Secrets from a different
+   repository are not automatically available here (unless shared by an
+   organization with access to this repository).
 
    The API key is **not** a signing certificate. Xcode authenticates with it to
    obtain provisioning and use Apple's cloud-managed signing; account permissions,
    valid certificates and cloud signing must actually be available. This workflow
-   does not import a `.p12` or pre-existing provisioning profile.
+   does **not** use `APPLE_TEAM_ID`, `IOS_CERTIFICATE_PASSWORD`,
+   `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, or `IOS_PROVISIONING_PROFILE_BASE64`.
+   It pins the team ID in the preset and uses automatic signing, not manual `.p12`
+   or provisioning-profile imports. The old profile would need to match this
+   bundle ID and signing certificate if manual signing is added in the future.
 
 ## Run
 
