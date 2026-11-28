@@ -293,3 +293,11 @@ again through search. Layer and structure opacity can be adjusted independently.
 Opacity settings last for the current session and survive graphics detail
 changes; visibility saves record hidden structures, not opacity or layer toggles.
 The comparison layer and body context are unavailable in focused regional views.
+
+## iOS / TestFlight
+
+A manually dispatched GitHub Actions workflow builds **AnatoVue** for iOS and
+can upload to TestFlight, with an editable marketing version (default `0.1.0`)
+and automatically increasing timestamp-based build numbers. Apple account,
+secret setup, validation mode, retention details and mobile limitations are in
+[docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).

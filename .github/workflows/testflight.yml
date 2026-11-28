@@ -1,0 +1,172 @@
+name: AnatoVue iOS / TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Marketing version (three numbers, e.g. 0.1.0)'
+        required: true
+        default: '0.1.0'
+        type: string
+      mode:
+        description: 'Validate unsigned build, or sign and upload to TestFlight'
+        required: true
+        type: choice
+        default: testflight
+        options:
+          - testflight
+          - validate
+  # An unsigned build tests changes to the export workflow without Apple secrets.
+  push:
+    paths:
+      - '.github/workflows/testflight.yml'
+      - 'export_presets.cfg'
+      - 'scripts/ios/**'
+      - 'assets/anatovue_icon.png'
+
+permissions:
+  contents: read
+
+# Serialize all submissions, including reruns of older workflow runs. GitHub
+# may replace a pending run when another is queued; it never cancels the active one.
+concurrency:
+  group: anatovue-testflight
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      TEAM_ID: '9DYUUE6Y85'
+      BUNDLE_ID: 'top.velocedigital.anatovue'
+      APP_VERSION: ${{ inputs.version || '0.1.0' }}
+      MODE: ${{ inputs.mode || 'validate' }}
+      WORK_DIR: ${{ runner.temp }}/anatovue-ios
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate input and choose build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Seconds since epoch; generated on the runner after acquiring the
+          # concurrency lock, so reruns also get a new increasing number.
+          echo "BUILD_NUMBER=$(date -u +%s)" >> "$GITHUB_ENV"
+          mkdir -p "$WORK_DIR"
+      - name: Set version in runner-local export preset
+        run: python3 scripts/ios/set_version.py
+      - name: Install Godot 4.7.2 and iOS export template
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          editor=Godot_v4.7.2-stable_macos.universal.zip
+          templates=Godot_v4.7.2-stable_export_templates.tpz
+          curl -fL --retry 3 "$base/$editor" -o "$WORK_DIR/$editor"
+          echo "c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e  $WORK_DIR/$editor" | shasum -a 256 -c -
+          unzip -q "$WORK_DIR/$editor" -d "$WORK_DIR/editor"
+          curl -fL --retry 3 "$base/$templates" -o "$WORK_DIR/$templates"
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $WORK_DIR/$templates" | shasum -a 256 -c -
+          template_dir="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$template_dir"
+          unzip -q -j "$WORK_DIR/$templates" templates/ios.zip -d "$template_dir"
+          rm "$WORK_DIR/$templates" "$WORK_DIR/$editor"
+          echo "GODOT=$WORK_DIR/editor/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Import project and export Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --editor --import
+          mkdir -p "$WORK_DIR/export"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --export-release iOS "$WORK_DIR/export/AnatoVue.ipa"
+          test -f "$WORK_DIR/export/AnatoVue.xcodeproj/project.pbxproj"
+      - name: Compile unsigned device build
+        if: ${{ env.MODE == 'validate' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$WORK_DIR/export/AnatoVue.xcodeproj" -scheme AnatoVue \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$WORK_DIR/derived" CODE_SIGNING_ALLOWED=NO build
+          app="$WORK_DIR/derived/Build/Products/Release-iphoneos/AnatoVue.app"
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$APP_VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
+          echo "Unsigned iOS device build validated: $APP_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare App Store Connect authentication
+        if: ${{ env.MODE == 'testflight' }}
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
+            echo '::error::Set ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY in GitHub Actions secrets.'
+            exit 1
+          fi
+          if [[ ! "$ASC_KEY_ID" =~ ^[A-Za-z0-9]{10}$ || ! "$ASC_ISSUER_ID" =~ ^[A-Fa-f0-9-]{36}$ ]]; then
+            echo '::error::Invalid App Store Connect key ID or issuer ID.'
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$WORK_DIR/AuthKey.p8"
+          openssl pkey -in "$WORK_DIR/AuthKey.p8" -noout >/dev/null
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
+          security set-keychain-settings -lut 7200 "$WORK_DIR/signing.keychain-db"
+          security unlock-keychain -p "$password" "$WORK_DIR/signing.keychain-db"
+          security list-keychains -d user -s "$WORK_DIR/signing.keychain-db"
+          security default-keychain -d user -s "$WORK_DIR/signing.keychain-db"
+      - name: Archive with automatic Apple signing
+        if: ${{ env.MODE == 'testflight' }}
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$WORK_DIR/export/AnatoVue.xcodeproj" -scheme AnatoVue \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$WORK_DIR/AnatoVue.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic archive
+          app="$WORK_DIR/AnatoVue.xcarchive/Products/Applications/AnatoVue.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$APP_VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
+      - name: Upload archive to App Store Connect
+        if: ${{ env.MODE == 'testflight' }}
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          cat > "$WORK_DIR/UploadOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>9DYUUE6Y85</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$WORK_DIR/AnatoVue.xcarchive" \
+            -exportOptionsPlist "$WORK_DIR/UploadOptions.plist" -exportPath "$WORK_DIR/upload" \
+            -allowProvisioningUpdates -authenticationKeyPath "$WORK_DIR/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded AnatoVue $APP_VERSION ($BUILD_NUMBER) to App Store Connect. Processing and TestFlight availability are controlled by Apple." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary signing and build files
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$WORK_DIR/signing.keychain-db" 2>/dev/null || true
+          rm -rf "$WORK_DIR"
