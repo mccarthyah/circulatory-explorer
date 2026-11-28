@@ -12,51 +12,70 @@ sculpted stand-ins, no downloaded game assets. There are three ways to move:
 ![heart close-up](docs/screenshots/03-heart-closeup.jpg)
 ![inspecting](docs/screenshots/04-inspect.jpg)
 
-## Detail levels (this is the frame-rate dial)
+## Graphics: starts on Performance
 
-The full BodyParts3D meshes are heavy (813 k triangles for the vessels alone),
-so the app ships **three decimated mesh sets** and starts on the light one:
+Each view starts on the **Performance** preset (50% 3D resolution, the smallest
+meshes and effects disabled), with Compatibility rendering by default. Use the
+Graphics controls to select **Balanced** or **High**, choose a 3D resolution, or
+press **F9** to cycle presets. All views have separate meshes for all three
+detail levels. Higher settings can be substantially slower on weak GPUs.
 
-| Detail | Vessels | + ghost body | What else changes | Loaded at startup |
-|---|---|---|---|---|
-| **Performance** *(default)* | 145,588 tris · 3.4 MB | 31,866 tris | no glow / SSAO / SSIL, no mottling, flat-shaded walls, 75 % render scale, no hover-picking while you fly (6 Hz), 110 blood cells, no labels, no ghost body | yes |
-| **Balanced** | 365,040 tris · 7.6 MB | 82,872 tris | glow bloom, FXAA, mottling, labels, ghost body, 90 % render scale | on demand |
-| **High** | 812,802 tris · 16.3 MB | 159,510 tris | full detail, 4× MSAA | on demand |
-
-Pick it under **GRAPHICS → Detail** in the left panel (or `F9` cycles it); the
-choice is remembered in `user://settings.cfg`, the triangle count of the
-current set is printed in the header bar, and the meshes are re-parsed and swapped in well under a
-second without leaving the scene.
-
-![performance detail](docs/screenshots/09-detail-performance.jpg)
-![high detail](docs/screenshots/10-detail-high.jpg)
-*Same viewpoint: Performance (145 k tris, no glow/mottle/ghost) and High
-(813 k tris, MSAA, mottling, ghost body).*
-
-The interior voyage quietly raises the vessel detail to at least **Balanced**
-even when you are on Performance — at 145 k triangles the lumen of a thin artery
-loses its radius and the camera pops through the wall. Everything else on the
-Performance preset still applies, and the header shows
-`balanced (interior) detail` when this happens.
-
-Other things kept cheap by default: the ghost body starts **off**, depth fog is
-only enabled inside the vessels (it is what makes a lumen read as a tunnel),
-and pick-probing is throttled to 6 Hz.
+Quality and resolution changes apply for the current view. For a safe startup,
+the next view starts on Performance regardless of previously saved choices.
+Performance's low-detail interiors can look faceted or intersect the camera.
 
 ## Running it
 
-## Running it
-
-1. Install **Godot 4.3 or newer** (developed and tested against 4.7.2; the
+1. Install **Godot 4.7.2** (the project declares 4.7 features; the
    standard build is fine, no C# needed).
 2. Open `project.godot` in the project manager, or from a terminal:
    `godot --path .` (the app also starts without the editor's import cache —
    the glTF files are parsed at runtime in that case).
-3. Press **F5**.
+3. Press **F5** (Run Project). Running `main.tscn` directly with **F6** also
+   redirects to the menu rather than loading the model.
 
-The first launch loads the mesh set for the current detail level (3.4 MB of
-glTF on the default Performance preset) and builds 687 meshes; you will see
-"Loading anatomy…" for a moment.
+The app opens on a **main menu without loading the anatomy model**. Choose:
+
+- **Torso** — chest and abdomen, including the major subclavian and axillary vessels but excluding the rest of the arms.
+- **Waist down** — pelvis and lower limbs.
+- **Head & neck** — vessels in the head and neck.
+- **Heart** — heart structures, coronary vessels, pulmonary trunk and ascending aorta.
+- **Cardiac** — heart, available coronary and pulmonary vessels, the ascending
+  aorta, aortic arch, venae cavae, brachiocephalic veins, and the major
+  subclavian and axillary arteries and veins. Cardiac's related extra vessels
+  load automatically.
+- **All anatomy** — the full-body model, with the guided tour and interior voyage.
+
+Regional choices load separate meshes rather than loading and hiding the full
+model. Except in Cardiac, the optional extra-vessel layer for the selected view
+loads only when enabled or when an extra search result is selected. Use **Main
+menu** at the top of the explorer to unload the view and choose another.
+
+The regional views are approximate spatial cuts of the source model, not exact
+anatomical dissections: vessels crossing a boundary are cut open and may appear
+in both adjoining views. Torso normally uses a shoulder-width crop and excludes
+arm vessels, but retains the complete left and right subclavian and axillary
+arteries and veins. It can still trim peripheral chest branches. In these
+focused views, search and picking are limited to the selected region; body
+context, guided tour and interior voyage are available in **All anatomy** only.
+
+## Low-end GPUs and virtual machines
+
+The Performance preset is used at startup; return to it or use a smaller
+window if needed. For a VM, enable its 3D acceleration and install the guest graphics
+drivers. Some VM configurations provide only software rendering or do not
+support the required graphics API.
+
+The app defaults to the Compatibility (OpenGL) renderer. To compare it with
+Forward Plus on hardware that supports Vulkan, launch:
+
+```bash
+godot --path . --rendering-method forward_plus
+```
+
+Forward Plus is an alternative to test on your hardware, not a guaranteed
+speedup or fallback for unsupported virtual GPUs. Appearance and supported
+effects may differ. See `tests/README.md` for repeatable benchmarks and headless tests.
 
 ## Controls
 
@@ -65,29 +84,88 @@ glTF on the default Performance preset) and builds 687 meshes; you will see
 | `W` `A` `S` `D` | fly forward / strafe (the camera moves toward the crosshair) |
 | `Q` / `E` (or `Ctrl` / `Space`) | down / up |
 | `Shift` | boost ×3.5 · `Alt` slows down ×0.3 |
-| mouse | look — click the window to capture the pointer, `Esc` releases it |
+| mouse | look while captured — click the scene to capture; `Esc` releases it and stops mouse look |
 | mouse wheel | change cruise speed (1–400 cm/s) |
 | hover | highlights the structure under the crosshair and shows its card |
 | right-click | fly to the highlighted structure |
+| `H` | hide the structure under the crosshair while the mouse is captured (free flight) |
+| `Shift` + left drag | box-hide multiple structures in free flight; `Esc` cancels the drag |
+| `Ctrl` + `Z` | undo the most recent box hide |
 | `1` `2` `3` | free flight / guided tour / interior voyage |
 | `Space` | pause · `←` `→` jump between tour stations |
 | `B` | toggle the translucent body outline |
 | `L` | toggle labels |
-| `F9` | cycle detail: Performance → Balanced → High |
+| `F9` | Cycle Performance, Balanced and High graphics |
 | `Tab` | hide the whole interface |
 | `R` | reset the camera |
 
-Left panel: search all 636 circulatory parts by name or FMA id, set the opacity
-of arteries, veins, the heart and the body context independently, and pick the
-detail level.
-Clicking a search result flies the camera to that structure.
+Box hiding selects each whole circulatory structure whose projected geometry
+intersects the rectangle, **including structures behind others**; it does not
+cut the mesh or select the body outline, hidden layers or fully transparent
+structures. While the mouse is captured, the box starts at the crosshair and
+mouse look resumes on release. With the mouse released, start the box anywhere
+outside the interface. The on-screen message shows the number hidden. Undo the
+latest box with `Ctrl` + `Z` or the Visibility panel button; changing individual
+visibility, restoring all, or loading a save clears that undo.
+
+In the Visibility panel, name and save the individually hidden structures for
+the current view. Select a save to load or delete it; replacing or deleting a
+save requires confirmation. Saves persist between sessions and are separate for
+each view. Loading replaces the current individual hidden states, but does not
+change opacity, labels, body outline, extra-vessel layer, or graphics settings.
+To restore everything individually hidden without loading a save, use **Restore
+hidden structures**. An unavailable structure ID is skipped and reported.
+
+### Gamepad
+
+Standard Xbox-style controllers (and mapped equivalents) can be used alongside
+keyboard and mouse. Button names describe the Xbox layout; on PlayStation, A/B/Y
+correspond to Cross/Circle/Triangle. Stick deadzones are set to 20% and the look
+rate is frame-rate independent.
+
+| Control | Action |
+|---|---|
+| Left stick | Fly forward/back and strafe |
+| Right stick | Look around |
+| LB / RB | Fly down / up |
+| LT / RT | Slow down / boost (analog) |
+| A | Inspect the part under the crosshair; in a tour, pause/resume |
+| B | Return to free flight or cancel an automatic flight |
+| Y | Cycle free flight → guided tour → interior voyage |
+| D-pad left / right | Decrease/increase flight speed; in a tour, previous/next station |
+| D-pad up / down | Toggle body outline / labels |
+| View / Back | Hide or show the interface |
+| Menu / Start | Enter or leave interface navigation |
+
+In interface navigation, use the D-pad and A to move between and operate
+controls; press Start again to resume flight. Flight controls are disabled while
+the menu is active. Pressing A during the guided-tour fly-in skips it and pauses
+at the start. Keyboard and mouse remain available; switching to the controller
+releases the captured mouse.
+
+Left panel: search the selected region's circulatory parts (1,044 in All anatomy)
+by name or FMA id and set the
+opacity of arteries, veins, the heart and body context independently. Clicking
+a search result flies the camera to it. Results marked “extra” automatically
+load and show the optional extra-vessels layer when selected; the visibility
+checkbox also lets you show or hide it. Loading it can take time and use more
+memory and GPU resources. Hiding it removes it from view and picking, but keeps
+the loaded meshes in memory until the model is reloaded.
+
+To hide an individual structure, inspect it using search or the crosshair, then
+click **Hide this structure** in the inspecting card. Hidden structures are
+marked in search and can be selected there and shown again; **Restore hidden
+structures** restores all individually hidden parts. Hidden choices survive
+quality changes within a view but reset when you return to the main menu.
+Restoring individual structures does not enable an optional layer or change its
+opacity.
 
 ## What is in the scene
 
-- **636 circulatory parts**: 417 arteries, 197 veins and 22 heart parts
-  (atrial walls, valve leaflets and cusps, papillary muscles, chamber casts,
-  coronary vessels) — 812,802 triangles at High, 365,040 at Balanced,
-  145,588 at Performance.
+- **1,044 circulatory parts**: 626 arteries, 395 veins and 23 heart parts.
+  This includes the coronary sinus, pulmonary trunk and ventricular wall.
+  The default visible 644 circulatory parts use 154,164 triangles at
+  Performance; the 400-part optional layer adds 207,543 more at Performance.
 - **51 ghost context meshes** (skin, gut, kidneys, trachea, brainstem, bones…)
   — 159,510 / 82,872 / 31,866 triangles for the same three levels, drawn at
   5–35 % opacity so you can tell where you are. Toggle with `B`.
@@ -97,7 +175,7 @@ Clicking a search result flies the camera to that structure.
 
 ## How the model was made
 
-`pipeline/` contains the whole data path, reproducible in about 10 seconds:
+`pipeline/` contains the data path. Base assets come from the PART-OF source:
 
 ```
 BodyParts3D partof_BP3D_4.0_obj_99.zip   (1258 OBJ meshes, FMA part-of tree)
@@ -114,6 +192,14 @@ BodyParts3D partof_BP3D_4.0_obj_99.zip   (1258 OBJ meshes, FMA part-of tree)
         ├─ join FMA ids + part-of lineage       → data/parts.json
         └─ trace medial lines of 22 key vessels → data/tour.json
 ```
+
+A supplemental build adds 408 structures from the BodyParts3D 4.0 **IS-A**
+99%-reduced OBJ source, pinned by mirror commit and per-file hashes in
+`pipeline/additional_parts.json`. The sources share a coordinate frame but not
+a hierarchy: added parts have no invented PART-OF lineage. Their relationships
+and surfaces can overlap the base or one another, including composite meshes;
+they are not a uniquely segmented or medically complete circulation. See
+`pipeline/README.md` for rebuilding both sources and the extra layer.
 
 The tour spline deserves a note: it is not hand-drawn. For each of the 22
 stations the pipeline slices the vessel mesh along its principal axis and takes
@@ -150,39 +236,68 @@ python3 build.py              # writes ../data/*
 - **Interior surfaces are darkened** in the shader when `FRONT_FACING` is false,
   so a lumen reads as a tunnel instead of a light box.
 - **Picking** is AABB-prefiltered, then exact Möller–Trumbore against the mesh
-  triangles (cached, subsampled for huge meshes). Ghost organs never block a
-  pick.
+  triangles (cached), choosing the nearest hit. Ghost organs and fully
+  transparent buckets never block a pick; stationary views reuse the last result.
 - **Blood cells** are a `MultiMesh` of ellipsoids that follow the same spline
   (420 / 240 / 110 instances for High / Balanced / Performance), and only the
   visible instances are animated. Their scale is proportional to their distance
   from the lens so they neither fill the screen nor disappear.
-- **Money for the frame budget.** The expensive post-processing (glow bloom,
-  SSAO, SSIL, adjustment) is switched off as a block by the preset; fog is a
-  per-mode decision rather than always-on; and the whole model can be rebuilt at
-  a different detail without reloading the scene.
+- **Money for the frame budget.** Performance disables glow, adjustment and fog,
+  uses the smallest mesh set and renders 3D at 50% resolution. Higher presets
+  trade additional rendering cost for detail and effects.
 - **Parallel-transported up vector** for the tour camera, so the 40 cm drop down
   the femoral artery never flips the view.
 
 ## Known limits of the source data (not bugs)
 
-- The BodyParts3D part-of tree has **no ventricular myocardium** and no lung,
-  liver or spleen meshes; the heart is made of atrial walls, valve leaflets,
-  chamber casts and coronary vessels. The chamber casts are why the ventricles
-  still read as solid shapes.
-- Limb **veins** are not segmented (the femoral/popliteal/saphenous veins are
-  absent), so the tour rejoins the venous tree at the external iliac vein. The
-  caption at that station says so.
+- The PART-OF source lacks ventricular myocardium and many limb veins; the
+  supplemental IS-A source adds a ventricular wall and many veins, but its
+  coverage is still incomplete. Existing chamber casts can obscure the wall.
+- The tour follows the original route, rejoining the return at the external
+  iliac vein; the added meshes do not change the route or establish connections.
 - The meshes are the *99 % polygon-reduced* release; up close, walls are
   visibly faceted.
 - Some structures exist twice (a mirrored `…M` file for the left side). Both are
   kept so the model stays symmetric; they appear twice in the search list.
 
-## Attribution
+## Attribution and data licenses
 
-The anatomy is from BodyParts3D, © The Database Center for Life Science,
-licensed under **CC Attribution-Share Alike 2.1 Japan**.
-See `ATTRIBUTION.txt`; the licence requires attribution and share-alike if you
-redistribute the models. Reference: Mitsuhashi N. *et al.*, *BodyParts3D: 3D
-structure database for anatomical concepts*, Nucleic Acids Res. 2008.
+The anatomy is derived from **BodyParts3D**, © The Database Center for Life
+Science. The official license page now specifies CC BY 4.0, while the older
+supplemental OBJ headers and their mirror specify CC BY-SA 2.1 Japan. This
+project conservatively retains the legacy notice for its adapted anatomy data;
+the applicability of the newer terms to every historic or mirrored file has
+not been independently resolved. See `ATTRIBUTION.txt` for both statements,
+direct license links, provenance, modifications and the scientific citation.
 
-The code in this repository is yours to use freely.
+Use **Credits and data licenses** in the main menu or **Credits** in the
+explorer to view the full notice. The notice is embedded into the application
+for exports, and `ATTRIBUTION.txt` should also accompany distributed builds and
+standalone model files. This is not a blanket license for the application code.
+
+### Comparing organs
+
+In **All anatomy**, enable **Show Z-Anatomy organs** and/or **Show HRA male heart**
+to overlay separate, optional comparison layers on BodyParts3D. They are loaded
+only on demand. The Z-Anatomy-derived layer contains 17 organs and
+includes three BodyParts3D-derived organs, as detailed in the credits. The HRA
+heart has 14 separate structures; HRA vessels are not included. The Z-Anatomy
+organs were approximately aligned using organ centres; the HRA heart by matching
+whole-heart bounds centres. Neither comparison is clinically registered. Differences can reflect source anatomy and alignment error. See
+`ATTRIBUTION.txt` for provenance, licences and limitations.
+
+Search an organ or click a visible surface to inspect it, hide it, or change its
+**Structure opacity**. Structure opacity multiplies its layer slider (100% uses
+the layer setting); setting it to zero also makes it unpickable until selected
+again through search. Layer and structure opacity can be adjusted independently.
+Opacity settings last for the current session and survive graphics detail
+changes; visibility saves record hidden structures, not opacity or layer toggles.
+The comparison layer and body context are unavailable in focused regional views.
+
+## iOS / TestFlight
+
+A manually dispatched GitHub Actions workflow builds **AnatoVue** for iOS and
+can upload to TestFlight, with an editable marketing version (default `0.1.0`)
+and automatically increasing timestamp-based build numbers. Apple account,
+secret setup, validation mode, retention details and mobile limitations are in
+[docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).

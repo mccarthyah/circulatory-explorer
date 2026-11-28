@@ -24,11 +24,13 @@ const LABELS := [
 	["FJ2170", "Popliteal artery"],
 ]
 
+## Start at Performance, but let users raise detail and resolution.
+
 ## Graphics presets. `detail` picks the mesh file set, the rest turns the
 ## expensive render features on or off.
 const QUALITY := {
 	"performance": {
-		"detail": 0, "msaa": 0, "aa": 0, "scale": 0.75,
+		"detail": 0, "msaa": 0, "aa": 0, "scale": 0.5,
 		"glow": false, "fog": false, "adjust": false,
 		"ghost": false, "labels": false, "mottle": 0.0, "pick_interval": 0.16,
 	},
@@ -44,6 +46,7 @@ const QUALITY := {
 	},
 }
 const QUALITY_NAMES := ["performance", "balanced", "high"]
+const RENDER_SCALES := [0.0, 0.5, 0.65, 0.75, 0.9, 1.0]
 const SETTINGS := "user://settings.cfg"
 
 const TOUR_LIFT := 1.4          # cm the tour camera floats above the centreline
@@ -53,28 +56,48 @@ const HOLE_INTERIOR := 1.6
 
 # preload instead of relying on the global class cache, so the project also runs
 # from a plain `godot --path` (i.e. before the editor has ever opened it)
+const CREDITS_DIALOG := preload("res://scripts/credits_dialog.gd")
+const BOX_SELECTION := preload("res://scripts/box_selection.gd")
+const PRESETS_SCRIPT := preload("res://scripts/visibility_presets.gd")
 const MODEL_SCRIPT := preload("res://scripts/anatomy_model.gd")
 const HUD_SCRIPT := preload("res://scripts/explorer_hud.gd")
 const CAMERA_SCRIPT := preload("res://scripts/fly_camera.gd")
 const PATH_SCRIPT := preload("res://scripts/blood_path.gd")
 
 var model
+var visibility_presets = PRESETS_SCRIPT.new()
+var box_selection = BOX_SELECTION.new()
+var _box_dragging := false
+var _box_start := Vector2.ZERO
+var _box_end := Vector2.ZERO
+var _box_cam_enabled := false
+var _last_box_ids: Array = []
+var _box_notice_timer := 0.0
 var hud
 var cam
 var path
+var credits_dialog
+var _credits_cam_was_enabled := false
 var environment: WorldEnvironment
 var labels_root: Node3D
 var headlight: SpotLight3D
 var env: Environment
 
+# The menu supplies a region before this node enters the tree. Running this
+# scene directly from the editor must not silently load the whole model.
+var region := ""
 var mode := "free"
 var hover: Dictionary = {}
 var selected_part: Dictionary = {}
 var labels_visible := true
 var quality := "performance"
+var render_scale := 0.0  # 0 = follow quality preset
 
 var _pick_interval := 0.16
 var _pick_timer := 0.0
+var _has_pick_ray := false
+var _last_pick_origin := Vector3.ZERO
+var _last_pick_dir := Vector3.ZERO
 var _status_timer := 0.0
 var _label_timer := 0.0
 var _beat := 0.0
@@ -84,23 +107,41 @@ var _look_point := Vector3.ZERO
 var _fly: Dictionary = {}
 var _fade_guard := 0.0
 var _context_was_on := true
-var _context_scale := 0.30        # ghost strength: stronger when outside the body
 var _intro_done := false
+var _controller_menu := false
+var _controller_active := false
 
 
 func _ready() -> void:
+	if region.is_empty():
+		call_deferred("_return_to_menu")
+		return
+	_configure_controller_ui()
 	hud = HUD_SCRIPT.new()
 	add_child(hud)
 	hud.set_loading("Loading anatomy…")
 	hud.set_mode("free")
 
 	hud.mode_requested.connect(_on_mode_requested)
+	hud.menu_requested.connect(_return_to_menu)
+	hud.credits_requested.connect(_show_credits)
 	hud.opacity_changed.connect(_on_opacity)
+	hud.part_opacity_changed.connect(_on_part_opacity)
+	hud.z_organs_toggled.connect(_on_z_organs_toggled)
+	hud.hra_heart_toggled.connect(_on_hra_heart_toggled)
 	hud.context_toggled.connect(_on_context_toggled)
+	hud.extended_toggled.connect(_on_extended_toggled)
+	hud.part_visibility_requested.connect(_on_part_visibility_requested)
+	hud.show_all_requested.connect(_on_show_all_requested)
+	hud.undo_box_requested.connect(_undo_box_hide)
+	hud.preset_save_requested.connect(_on_preset_save)
+	hud.preset_load_requested.connect(_on_preset_load)
+	hud.preset_delete_requested.connect(_on_preset_delete)
 	hud.labels_toggled.connect(_on_labels_toggled)
 	hud.search_changed.connect(_on_search)
 	hud.part_picked.connect(_on_part_picked)
 	hud.quality_changed.connect(_on_quality_changed)
+	hud.render_scale_changed.connect(_on_render_scale_changed)
 
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -111,14 +152,17 @@ func _ready() -> void:
 	model = MODEL_SCRIPT.new()
 	model.name = "Anatomy"
 	add_child(model)
-	if not model.load_anatomy():
+	var startup_quality := _load_quality()
+	render_scale = _load_render_scale()
+	if not model.load_anatomy(int(QUALITY[startup_quality]["detail"]), region):
 		hud.set_loading("Could not load the anatomy data.\nCheck data/circulatory.glb")
 		return
 
 	path = PATH_SCRIPT.new()
 	path.name = "BloodPath"
 	add_child(path)
-	path.load_path()
+	if region == "all":
+		path.load_path()
 	path.station_reached.connect(_on_station)
 	path.finished.connect(_on_path_finished)
 
@@ -132,16 +176,17 @@ func _ready() -> void:
 	_build_headlight()
 
 	_build_labels()
+	hud.set_regional_view(region != "all")
+	_refresh_presets()
 	hud.populate(model.parts_matching(""))
 	hud.set_loading("")
-	apply_quality(_load_quality(), false)
+	apply_quality(startup_quality, false)
+	if region == "cardiac":
+		# Cardiac includes all available related coronary vessels by default.
+		_on_extended_toggled(true)
 	print("[explorer] anatomy parts: %d   path length: %.1f cm   stations: %d"
 			% [model.parts.size(), path.length, path.stations.size()])
 	_go_free(true)
-	# the ghost silhouette is on by default — it makes the space readable
-	model.set_bucket_opacity("context", 0.35 * 0.30)
-	_context_was_on = true
-	model.set_context_visible(true)
 	_update_status()
 
 
@@ -160,7 +205,7 @@ func _build_environment() -> void:
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 0.80
-	env.fog_enabled = true
+	env.fog_enabled = false
 	env.fog_light_color = Color(0.015, 0.02, 0.035)
 	env.fog_density = 0.0012
 	env.adjustment_enabled = true
@@ -222,6 +267,7 @@ func _build_labels() -> void:
 		var box: AABB = part["aabb"]
 		var label := Label3D.new()
 		label.text = String(entry[1])
+		label.set_meta("part_id", String(entry[0]))
 		label.font_size = 40
 		label.pixel_size = 0.032
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -235,7 +281,34 @@ func _build_labels() -> void:
 
 
 # ---------------------------------------------------------------------- modes
+func _show_credits() -> void:
+	if cam == null:
+		return
+	if cam.captured:
+		cam.capture_mouse(false)
+	if credits_dialog == null:
+		credits_dialog = CREDITS_DIALOG.new()
+		hud.add_child(credits_dialog)
+		credits_dialog.visibility_changed.connect(_on_credits_visibility_changed)
+	_credits_cam_was_enabled = cam.enabled
+	cam.enabled = false
+	credits_dialog.popup_centered(Vector2i(760, 580))
+
+
+func _on_credits_visibility_changed() -> void:
+	if credits_dialog != null and not credits_dialog.visible and cam != null:
+		cam.enabled = _credits_cam_was_enabled
+
+
+func _return_to_menu() -> void:
+	if cam != null and cam.captured:
+		cam.capture_mouse(false)
+	get_tree().change_scene_to_file("res://scenes/start.tscn")
+
+
 func _on_mode_requested(m: String) -> void:
+	if region != "all" and m != "free":
+		return
 	match m:
 		"free":
 			_go_free(false)
@@ -246,6 +319,8 @@ func _on_mode_requested(m: String) -> void:
 
 
 func _go_free(first := false) -> void:
+	_fly = {}
+	_has_pick_ray = false
 	mode = "free"
 	hud.set_mode("free")
 	path.flow_visible(false)
@@ -256,7 +331,6 @@ func _go_free(first := false) -> void:
 	cam.enabled = true
 	cam.fov = 68.0
 	headlight.visible = false
-	_context_scale = 0.30
 	if _context_was_on:
 		model.set_context_visible(true)
 	_apply_context_opacity()
@@ -268,18 +342,22 @@ func _go_free(first := false) -> void:
 		hud.show_info(false)
 
 	if first:
-		var heart: Vector3 = model.group_centre("heart")
-		cam.aim_from(heart + Vector3(27.0, 11.0, -39.0), heart)
-		_look_point = heart
+		var target: Vector3 = model.group_centre("heart")
+		var offset := Vector3(27.0, 11.0, -39.0)
+		if region != "all":
+			target = model.bounds.get_center()
+			var distance: float = clampf(model.bounds.size.length() * 0.9, 18.0, 180.0)
+			offset = Vector3(distance * 0.35, distance * 0.12, -distance)
+		cam.aim_from(target + offset, target)
+		_look_point = target
 		_cam_up = Vector3.UP
 	else:
 		cam.sync_angles()
 	_intro_done = true
-	if not cam.captured and not first and not hud.mouse_over_ui():
-		cam.capture_mouse(true)
 
 
 func _go_path(interior: bool) -> void:
+	_fly = {}
 	mode = "interior" if interior else "tour"
 	hud.set_mode(mode)
 	cam.enabled = false
@@ -290,7 +368,6 @@ func _go_path(interior: bool) -> void:
 	cam.fov = 88.0 if interior else 72.0
 	headlight.visible = interior
 	_context_was_on = model.is_context_visible()
-	_context_scale = 0.14          # inside the body the ghost is only a hint
 	_apply_context_opacity()
 	path.loop = interior
 	path.speed = 36.0 if interior else 20.0
@@ -317,20 +394,20 @@ func _go_path(interior: bool) -> void:
 
 
 func _set_opacity_preset(xray: bool) -> void:
-	var a := 0.85 if xray else 1.0
+	var translucent := xray and quality != "performance"
+	var a := 0.85 if translucent else 1.0
 	model.set_bucket_opacity("arteries", a)
 	model.set_bucket_opacity("veins", a)
-	model.set_bucket_opacity("heart", 0.92 if xray else 1.0)
+	model.set_bucket_opacity("heart", 0.92 if translucent else 1.0)
 	hud.set_slider("arteries", a)
 	hud.set_slider("veins", a)
-	hud.set_slider("heart", 0.92 if xray else 1.0)
+	hud.set_slider("heart", 0.92 if translucent else 1.0)
 
 
 func _set_atmosphere(interior: bool) -> void:
 	var preset: Dictionary = QUALITY.get(quality, QUALITY["performance"])
-	# depth fog is what makes the lumen read as a tunnel rather than a flat
-	# red wall, so it stays on inside the vessels even on the low preset
-	env.fog_enabled = interior or bool(preset["fog"])
+	# Performance stays cheap; higher presets can use depth fog, including inside.
+	env.fog_enabled = bool(preset["fog"])
 	if interior:
 		env.fog_density = 0.05
 		env.fog_light_color = Color(0.075, 0.010, 0.014)
@@ -348,20 +425,43 @@ func _set_atmosphere(interior: bool) -> void:
 
 
 # --------------------------------------------------------------------- quality
+# An explicit file override keeps test and benchmark runs away from real settings.
+func _settings_path() -> String:
+	var override := OS.get_environment("EXPLORER_SETTINGS_PATH")
+	return override if not override.is_empty() else SETTINGS
+
+
 func _load_quality() -> String:
-	var cf := ConfigFile.new()
-	if cf.load(SETTINGS) == OK:
-		var q := String(cf.get_value("graphics", "quality", "performance"))
-		if QUALITY.has(q):
-			return q
+	# Always start safely even if a previous session saved a higher setting.
 	return "performance"
+
+
+func _load_render_scale() -> float:
+	return 0.0 # follow the Performance preset on startup
+
+
+func _on_render_scale_changed(scale: float) -> void:
+	if not RENDER_SCALES.has(scale):
+		return
+	render_scale = scale
+	_apply_render_scale()
+	hud.set_render_scale(scale)
+	var cf := ConfigFile.new()
+	cf.load(_settings_path())
+	cf.set_value("graphics", "render_scale", scale)
+	cf.save(_settings_path())
+
+
+func _apply_render_scale() -> void:
+	var preset: Dictionary = QUALITY.get(quality, QUALITY["performance"])
+	get_viewport().scaling_3d_scale = render_scale if render_scale > 0.0 else float(preset["scale"])
 
 
 func _save_quality(q: String) -> void:
 	var cf := ConfigFile.new()
-	cf.load(SETTINGS)
+	cf.load(_settings_path())
 	cf.set_value("graphics", "quality", q)
-	cf.save(SETTINGS)
+	cf.save(_settings_path())
 
 
 func _on_quality_changed(q: String) -> void:
@@ -369,16 +469,19 @@ func _on_quality_changed(q: String) -> void:
 
 
 func apply_quality(q: String, reload_meshes := true) -> void:
+	_has_pick_ray = false
 	if not QUALITY.has(q):
 		q = "performance"
 	quality = q
+	if model != null and mode == "tour":
+		_set_opacity_preset(true)
 	var preset: Dictionary = QUALITY[q]
 
 	var vp := get_viewport()
 	if vp != null:
 		vp.msaa_3d = int(preset["msaa"])
 		vp.screen_space_aa = int(preset["aa"])
-		vp.scaling_3d_scale = float(preset["scale"])
+		_apply_render_scale()
 	if env != null:
 		env.glow_enabled = bool(preset["glow"])
 		env.fog_enabled = bool(preset["fog"])
@@ -399,7 +502,7 @@ func apply_quality(q: String, reload_meshes := true) -> void:
 			model.highlight({})
 			hud.clear_part()
 			model.reload(_effective_detail())
-		var ghost: bool = bool(preset["ghost"])
+		var ghost: bool = region == "all" and bool(preset["ghost"])
 		model.set_context_visible(ghost)
 		hud.context_check.set_pressed_no_signal(ghost)
 		_context_was_on = ghost
@@ -407,7 +510,10 @@ func apply_quality(q: String, reload_meshes := true) -> void:
 			_apply_context_opacity()
 		_update_subtitle()
 	hud.set_quality(q)
-	_save_quality(q)
+	hud.set_render_scale(render_scale)
+	hud.set_graphics_locked(false)
+	if reload_meshes:
+		_save_quality(q)
 
 
 func _update_subtitle() -> void:
@@ -417,8 +523,8 @@ func _update_subtitle() -> void:
 	var label := String(QUALITY_NAMES[model.detail])
 	if model.detail != _quality_detail():
 		label += " (interior)"
-	hud.set_subtitle("BodyParts3D  ·  %d parts  ·  %s triangles  ·  %s detail"
-			% [model.parts.size(), _thousands(model.total_tris(ghost)), label])
+	hud.set_subtitle("%s  ·  %d parts  ·  %s triangles  ·  %s"
+			% [region.capitalize(), model.parts.size(), _thousands(model.total_tris(ghost)), label])
 
 
 func _thousands(n: int) -> String:
@@ -434,10 +540,7 @@ func _thousands(n: int) -> String:
 
 
 func _effective_detail() -> int:
-	var d := _quality_detail()
-	if mode == "interior":
-		d = maxi(d, 1)
-	return d
+	return _quality_detail()
 
 
 func _sync_detail() -> void:
@@ -456,6 +559,7 @@ func _quality_detail() -> int:
 
 # ------------------------------------------------------------------- HUD input
 func _on_opacity(bucket: String, value: float) -> void:
+	_has_pick_ray = false
 	match bucket:
 		"arteries":
 			model.set_bucket_opacity("arteries", value)
@@ -463,14 +567,67 @@ func _on_opacity(bucket: String, value: float) -> void:
 			model.set_bucket_opacity("veins", value)
 		"heart":
 			model.set_bucket_opacity("heart", value)
+		"z_organs", "hra_heart":
+			model.set_bucket_opacity(bucket, value)
 		"context":
-			model.set_bucket_opacity("context", value * _context_scale)
+			model.set_bucket_opacity("context", value)
 			if value > 0.0 and not model.is_context_visible():
 				model.set_context_visible(true)
 				hud.context_check.set_pressed_no_signal(true)
+				_context_was_on = true
+	model.highlight(hover if not hover.is_empty() else selected_part)
+
+
+func _on_z_organs_toggled(on: bool) -> void:
+	var success: bool = model.set_z_organs_visible(on)
+	hud.z_organs_check.set_pressed_no_signal(success and on)
+	_has_pick_ray = false
+	if not on:
+		if String(hover.get("material", "")) == "z_organs":
+			hover = {}
+		if String(selected_part.get("material", "")) == "z_organs":
+			selected_part = {}
+			if not _fly.is_empty():
+				_fly = {}
+				cam.enabled = true
+				cam.sync_angles()
+		model.highlight(hover if not hover.is_empty() else selected_part)
+		if hover.is_empty() and selected_part.is_empty():
+			hud.clear_part()
+	hud.populate(model.parts_matching(hud.search_box.text))
+	_update_subtitle()
+
+
+func _on_hra_heart_toggled(on: bool) -> void:
+	var success: bool = model.set_hra_heart_visible(on)
+	hud.hra_heart_check.set_pressed_no_signal(success and on)
+	_has_pick_ray = false
+	if not on:
+		if String(hover.get("material", "")) == "hra_heart":
+			hover = {}
+		if String(selected_part.get("material", "")) == "hra_heart":
+			selected_part = {}
+			if not _fly.is_empty():
+				_fly = {}
+				cam.enabled = true
+				cam.sync_angles()
+		model.highlight(hover if not hover.is_empty() else selected_part)
+		if hover.is_empty() and selected_part.is_empty():
+			hud.clear_part()
+	hud.populate(model.parts_matching(hud.search_box.text))
+	_update_subtitle()
+
+
+func _on_part_opacity(id: String, value: float) -> void:
+	model.set_part_opacity(id, value)
+	_has_pick_ray = false
+	model.highlight(hover if not hover.is_empty() else selected_part)
 
 
 func _on_context_toggled(on: bool) -> void:
+	if region != "all":
+		hud.context_check.set_pressed_no_signal(false)
+		return
 	model.set_context_visible(on)
 	_context_was_on = on
 	_update_subtitle()
@@ -478,9 +635,121 @@ func _on_context_toggled(on: bool) -> void:
 		_apply_context_opacity()
 
 
+func _on_extended_toggled(on: bool) -> void:
+	var success: bool = model.set_extended_visible(on)
+	hud.extended_check.set_pressed_no_signal(success and on)
+	_has_pick_ray = false
+	if not model.is_extended_visible():
+		if bool(hover.get("extended", false)):
+			hover = {}
+		if bool(selected_part.get("extended", false)):
+			selected_part = {}
+			if not _fly.is_empty():
+				_fly = {}
+				cam.enabled = true
+				cam.sync_angles()
+		model.highlight(hover if not hover.is_empty() else selected_part)
+		if hover.is_empty() and selected_part.is_empty():
+			hud.clear_part()
+		elif not hover.is_empty():
+			hud.show_part(_card(hover))
+		else:
+			hud.show_part(_card(selected_part))
+	_update_subtitle()
+
+
 func _apply_context_opacity() -> void:
-	var v := maxf(0.05, float(hud.sliders["context"].value))
-	model.set_bucket_opacity("context", v * _context_scale)
+	var v := float(hud.sliders["context"].value)
+	model.set_bucket_opacity("context", v)
+
+
+func _on_part_visibility_requested(id: String) -> void:
+	_clear_box_undo()
+	var part: Dictionary = model.by_id.get(id, {})
+	if part.is_empty():
+		return
+	var hidden := not bool(part.get("hidden", false))
+	model.set_part_hidden(id, hidden)
+	selected_part = part
+	hover = {}
+	model.highlight({} if hidden else part)
+	if hidden and not _fly.is_empty():
+		_fly = {}
+		cam.enabled = true
+		cam.sync_angles()
+	_has_pick_ray = false
+	hud.show_part(_card(part))
+	hud.populate(model.parts_matching(hud.search_box.text))
+	_update_subtitle()
+
+
+func _on_show_all_requested() -> void:
+	_clear_box_undo()
+	model.show_all_parts()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	_update_subtitle()
+
+
+func _refresh_presets(selected: String = "") -> void:
+	var result: Dictionary = visibility_presets.list_names(region)
+	if result.ok:
+		hud.set_preset_names(result.names, selected)
+	else:
+		hud.set_preset_names([])
+		hud.set_preset_message(result.error)
+
+
+func _on_preset_save(name: String, overwrite: bool) -> void:
+	name = name.strip_edges()
+	var result: Dictionary = visibility_presets.save_preset(region, name, {"hidden": model.hidden_part_ids()}, overwrite)
+	if not result.ok:
+		hud.set_preset_message(result.error)
+		return
+	_refresh_presets(name)
+	hud.set_preset_message("Saved ‘%s’ for this view." % name)
+
+
+func _on_preset_load(name: String) -> void:
+	var result: Dictionary = visibility_presets.load_preset(region, name)
+	if not result.ok:
+		_refresh_presets()
+		hud.set_preset_message(result.error)
+		return
+	_clear_box_undo()
+	model.show_all_parts()
+	var missing := 0
+	for id in result.state.hidden:
+		if model.has_part_id(id):
+			model.set_part_hidden(id, true)
+		else:
+			missing += 1
+	hover = {}
+	model.highlight({})
+	_has_pick_ray = false
+	if not selected_part.is_empty() and bool(selected_part.get("hidden", false)) and not _fly.is_empty():
+		_fly = {}
+		cam.enabled = true
+		cam.sync_angles()
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	hud.populate(model.parts_matching(hud.search_box.text))
+	_update_subtitle()
+	var message := "Loaded ‘%s’ for this view." % name
+	if missing > 0:
+		message += " %d unavailable IDs skipped." % missing
+	hud.set_preset_message(message)
+
+
+func _on_preset_delete(name: String) -> void:
+	var result: Dictionary = visibility_presets.delete_preset(region, name)
+	if not result.ok:
+		hud.set_preset_message(result.error)
+		return
+	_refresh_presets()
+	hud.set_preset_message("Deleted ‘%s’ from this view." % name)
 
 
 func _on_labels_toggled(on: bool) -> void:
@@ -497,6 +766,17 @@ func _on_part_picked(id: String) -> void:
 	var part: Dictionary = model.by_id.get(id, {})
 	if part.is_empty():
 		return
+	if String(part.get("material", "")) == "hra_heart" and not model._hra_heart_on:
+		_on_hra_heart_toggled(true)
+	if String(part.get("material", "")) == "z_organs" and not model._z_organs_on:
+		_on_z_organs_toggled(true)
+	if String(part.get("group", "")) == "context" and not model.is_context_visible():
+		_on_context_toggled(true)
+		hud.context_check.set_pressed_no_signal(model.is_context_visible())
+	if bool(part.get("extended", false)) and not model.is_extended_visible():
+		_on_extended_toggled(true)
+		if not model.is_extended_visible():
+			return
 	selected_part = part
 	hud.show_part(_card(part))
 	model.highlight(part)
@@ -517,6 +797,7 @@ func _card(part: Dictionary) -> Dictionary:
 		return part
 	var copy := part.duplicate()
 	copy["tris"] = model.tris_of(part)
+	copy["opacity_factor"] = model.part_opacity(String(part["id"]))
 	return copy
 
 
@@ -547,9 +828,15 @@ func _path_camera_target(offset_cm: float) -> Vector3:
 
 # ------------------------------------------------------------------- per frame
 func _process(delta: float) -> void:
+	if credits_dialog != null and credits_dialog.visible:
+		return
 	if model == null or cam == null:
 		return
 
+	if _box_notice_timer > 0.0:
+		_box_notice_timer -= delta
+		if _box_notice_timer <= 0.0:
+			hud.set_box_notice("")
 	_heartbeat(delta)
 	_update_fade(delta)
 	_update_labels(delta)
@@ -566,7 +853,8 @@ func _process(delta: float) -> void:
 	if _fly.size() > 0:
 		_update_fly(delta)
 	elif mode == "free":
-		_update_hover(delta)
+		if not _box_dragging:
+			_update_hover(delta)
 	else:
 		_update_path_camera(delta)
 
@@ -596,6 +884,10 @@ func _update_labels(delta: float) -> void:
 	var ranked: Array = []
 	for child in labels_root.get_children():
 		var l := child as Label3D
+		var labelled_part: Dictionary = model.by_id.get(String(l.get_meta("part_id", "")), {})
+		if labelled_part.is_empty() or bool(labelled_part.get("hidden", false)):
+			l.visible = false
+			continue
 		ranked.append([cam.global_position.distance_to(l.global_position), l])
 	ranked.sort_custom(func(a, b): return a[0] < b[0])
 	for i in ranked.size():
@@ -644,12 +936,20 @@ func _look_at_smooth(target: Vector3, delta: float) -> void:
 
 
 func _update_hover(delta: float) -> void:
+	# Keep the inspected card stable while interacting with its buttons.
+	if _controller_menu or (not cam.captured and hud.mouse_over_ui()):
+		return
 	_pick_timer -= delta
 	if _pick_timer > 0.0:
 		return
 	_pick_timer = _pick_interval
 	var origin: Vector3 = cam.global_position
 	var dir: Vector3 = -cam.global_transform.basis.z
+	if _has_pick_ray and origin.is_equal_approx(_last_pick_origin) and dir.is_equal_approx(_last_pick_dir):
+		return
+	_has_pick_ray = true
+	_last_pick_origin = origin
+	_last_pick_dir = dir
 	var hit: Dictionary = model.pick(origin, dir)
 	if String(hit.get("id", "")) == String(hover.get("id", "")):
 		return
@@ -682,8 +982,6 @@ func _update_fly(delta: float) -> void:
 		else:
 			cam.enabled = true
 			cam.sync_angles()
-			if mode == "free" and not hud.mouse_over_ui():
-				cam.capture_mouse(true)
 
 
 func _update_fade(delta: float) -> void:
@@ -709,8 +1007,131 @@ func _update_status() -> void:
 	hud.set_status("   ·   ".join(bits))
 
 
+# ----------------------------------------------------------------- controller
+func _configure_controller_ui() -> void:
+	# Godot's default ui_accept/ui_cancel bindings do not include A/B. Extend
+	# them instead of replacing the built-in keyboard bindings.
+	for mapping in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var event := InputEventJoypadButton.new()
+		event.device = -1
+		event.button_index = mapping[1]
+		if not InputMap.action_has_event(mapping[0], event):
+			InputMap.action_add_event(mapping[0], event)
+
+
+func _set_controller_menu(on: bool) -> void:
+	_controller_menu = on
+	cam.set_gamepad_enabled(not on)
+	if on:
+		if cam.captured:
+			cam.capture_mouse(false)
+		hud.focus_controller_menu()
+	else:
+		hud.release_controller_menu()
+
+
+func _input(event: InputEvent) -> void:
+	if _box_dragging:
+		if event is InputEventMouseMotion:
+			var motion := event as InputEventMouseMotion
+			if cam.captured:
+				_box_end += motion.relative
+			else:
+				_box_end = motion.position
+			var size := get_viewport().get_visible_rect().size
+			_box_end = _box_end.clamp(Vector2.ZERO, size)
+			hud.set_box_drag(true, Rect2(_box_start, _box_end - _box_start).abs())
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_end_box_drag(true)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			_end_box_drag(false)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+			_end_box_drag(false)
+			return
+		# Avoid changing modes, camera speed or UI controls while dragging.
+		get_viewport().set_input_as_handled()
+		return
+	if credits_dialog != null and credits_dialog.visible:
+		return
+	if not _intro_done:
+		return
+	if event is InputEventJoypadButton:
+		var button := event as InputEventJoypadButton
+		if button.pressed:
+			_controller_active = true
+			if cam.captured:
+				cam.capture_mouse(false)
+			if event.is_action_pressed("pad_menu"):
+				_set_controller_menu(not _controller_menu)
+				get_viewport().set_input_as_handled()
+				return
+			if not _controller_menu:
+				_handle_controller_button(event)
+		if not _controller_menu:
+			get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		if absf(motion.axis_value) > 0.2:
+			_controller_active = true
+			if cam.captured:
+				cam.capture_mouse(false)
+		if not _controller_menu:
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton or event is InputEventKey:
+		_controller_active = false
+
+
+func _handle_controller_button(event: InputEvent) -> void:
+	if event.is_action_pressed("pad_cycle_mode"):
+		var modes := ["free", "tour", "interior"]
+		_on_mode_requested(modes[(modes.find(mode) + 1) % modes.size()])
+	elif event.is_action_pressed("pad_back"):
+		if mode != "free" or not _fly.is_empty():
+			_go_free(false)
+	elif event.is_action_pressed("pad_select"):
+		if mode == "free":
+			if not hover.is_empty() and _fly.is_empty():
+				_on_part_picked(String(hover["id"]))
+		elif not _fly.is_empty():
+			# Skip the tour fly-in and start paused at its first station.
+			_fly = {}
+			path.start(0.0)
+			path.playing = false
+		else:
+			path.playing = not path.playing
+	elif event.is_action_pressed("pad_prev"):
+		if mode == "free":
+			cam.base_speed = clampf(cam.base_speed / 1.18, 1.0, 400.0)
+		else:
+			path.prev_station()
+	elif event.is_action_pressed("pad_next"):
+		if mode == "free":
+			cam.base_speed = clampf(cam.base_speed * 1.18, 1.0, 400.0)
+		else:
+			path.next_station()
+	elif event.is_action_pressed("pad_ghost"):
+		var on: bool = not model.is_context_visible()
+		hud.context_check.set_pressed_no_signal(on)
+		_on_context_toggled(on)
+	elif event.is_action_pressed("pad_labels"):
+		_on_labels_toggled(not labels_visible)
+		hud.labels_check.set_pressed_no_signal(labels_visible)
+	elif event.is_action_pressed("pad_toggle_panels"):
+		hud.toggle_panels()
+
+
 # -------------------------------------------------------------------- keyboard
 func _unhandled_input(event: InputEvent) -> void:
+	if credits_dialog != null and credits_dialog.visible:
+		return
+	if not _intro_done:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match (event as InputEventKey).keycode:
 			KEY_1:
@@ -722,7 +1143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				if mode != "free":
 					_on_mode_requested("free")
-				elif cam.captured:
+				if cam.captured:
 					cam.capture_mouse(false)
 			KEY_SPACE:
 				if mode != "free":
@@ -734,7 +1155,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				if mode != "free":
 					path.prev_station()
 			KEY_TAB:
+				if _controller_menu:
+					_set_controller_menu(false)
 				hud.toggle_panels()
+			KEY_Z:
+				var focus := get_viewport().gui_get_focus_owner()
+				if event.ctrl_pressed and not event.alt_pressed and not (focus is LineEdit or focus is TextEdit):
+					_undo_box_hide()
+			KEY_H:
+				var focus := get_viewport().gui_get_focus_owner()
+				if mode == "free" and cam.captured and not _controller_menu and _fly.is_empty() and not (focus is LineEdit or focus is TextEdit):
+					var hit: Dictionary = model.pick(cam.global_position, -cam.global_transform.basis.z)
+					if not hit.is_empty() and not bool(hit.get("hidden", false)):
+						_on_part_visibility_requested(String(hit.get("id", "")))
 			KEY_L:
 				_on_labels_toggled(not labels_visible)
 				hud.labels_check.set_pressed_no_signal(labels_visible)
@@ -750,8 +1183,86 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and mode == "free":
-			if not cam.captured and not hud.mouse_over_ui():
+			if mb.shift_pressed and not _controller_menu and _fly.is_empty() and (cam.captured or not hud.mouse_over_ui()):
+				_begin_box_drag(mb.position)
+				get_viewport().set_input_as_handled()
+			elif not cam.captured and not hud.mouse_over_ui():
+				# Text fields must not keep consuming flight shortcuts after recapture.
+				get_viewport().gui_release_focus()
 				cam.capture_mouse(true)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and mode == "free":
 			if not hover.is_empty():
 				_on_part_picked(String(hover["id"]))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _box_dragging:
+		_end_box_drag(false)
+
+
+func _begin_box_drag(pointer: Vector2) -> void:
+	get_viewport().gui_release_focus()
+	_box_dragging = true
+	_box_start = get_viewport().get_visible_rect().size * 0.5 if cam.captured else pointer
+	_box_end = _box_start
+	_box_cam_enabled = cam.enabled
+	cam.enabled = false
+	hud.set_box_drag(true)
+	_box_notice("Box hide: release to hide through all depths · Esc cancels")
+
+
+func _end_box_drag(apply: bool) -> void:
+	if not _box_dragging:
+		return
+	_box_dragging = false
+	cam.enabled = _box_cam_enabled
+	hud.set_box_drag(false)
+	var rect := Rect2(_box_start, _box_end - _box_start).abs()
+	if not apply:
+		_box_notice("Box hide cancelled")
+		return
+	if rect.size.x < 6.0 or rect.size.y < 6.0:
+		_box_notice("Drag a larger box to hide structures")
+		return
+	var ids: Array = box_selection.parts_in_rect(model, cam, rect)
+	if ids.is_empty():
+		_box_notice("No structures in box")
+		return
+	_last_box_ids = ids
+	for id in ids:
+		model.set_part_hidden(id, true)
+	hud.undo_box_button.disabled = false
+	hover = {}
+	model.highlight({})
+	_has_pick_ray = false
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	hud.populate(model.parts_matching(hud.search_box.text))
+	_update_subtitle()
+	_box_notice("Hidden %d structures · Ctrl+Z undoes last box" % ids.size())
+
+
+func _clear_box_undo() -> void:
+	_last_box_ids.clear()
+	if hud != null and hud.undo_box_button != null:
+		hud.undo_box_button.disabled = true
+
+
+func _undo_box_hide() -> void:
+	if _last_box_ids.is_empty():
+		return
+	var count := _last_box_ids.size()
+	for id in _last_box_ids:
+		model.set_part_hidden(id, false)
+	_clear_box_undo()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	_update_subtitle()
+	_box_notice("Restored %d structures from last box" % count)
+
+
+func _box_notice(text: String) -> void:
+	hud.set_box_notice(text)
+	_box_notice_timer = 4.0

@@ -4,13 +4,26 @@ extends CanvasLayer
 ## "inspecting" card, tour captions and the loading/fade overlays.
 
 signal mode_requested(mode: String)
+signal menu_requested()
+signal credits_requested()
 signal opacity_changed(bucket: String, value: float)
+signal part_opacity_changed(id: String, value: float)
+signal z_organs_toggled(on: bool)
+signal hra_heart_toggled(on: bool)
 signal context_toggled(on: bool)
 signal labels_toggled(on: bool)
+signal extended_toggled(on: bool)
+signal part_visibility_requested(id: String)
+signal show_all_requested()
+signal undo_box_requested()
+signal preset_save_requested(name: String, overwrite: bool)
+signal preset_load_requested(name: String)
+signal preset_delete_requested(name: String)
 signal search_changed(text: String)
 signal part_picked(id: String)
 signal pause_toggled()
 signal quality_changed(quality: String)
+signal render_scale_changed(scale: float)
 signal station_step(direction: int)
 
 const TEXT := Color(0.94, 0.95, 0.97)
@@ -23,6 +36,7 @@ const PANEL_BORDER := Color(1, 1, 1, 0.075)
 
 var root: Control
 var top_bar: PanelContainer
+var credits_button: Button
 var left_panel: PanelContainer
 var info_panel: PanelContainer
 var caption_panel: PanelContainer
@@ -37,6 +51,21 @@ var name_label: Label
 var meta_label: Label
 var lineage_label: Label
 var fly_button: Button
+var visibility_button: Button
+var part_opacity_slider: HSlider
+var part_opacity_label: Label
+var z_organs_check: CheckBox
+var hra_heart_check: CheckBox
+var show_all_button: Button
+var undo_box_button: Button
+var box_overlay: BoxOverlay
+var box_notice: Label
+var preset_name: LineEdit
+var preset_option: OptionButton
+var preset_message: Label
+var preset_confirm: ConfirmationDialog
+var _pending_action := ""
+var _pending_name := ""
 var search_box: LineEdit
 var list: ItemList
 var caption_title: Label
@@ -46,8 +75,11 @@ var progress_bar: ProgressBar
 var mode_buttons: Dictionary = {}
 var sliders: Dictionary = {}
 var context_check: CheckBox
+var extended_check: CheckBox
 var labels_check: CheckBox
 var quality_option: OptionButton
+var scale_option: OptionButton
+var graphics_lock_label: Label
 
 var _list_ids: Array = []
 var _mode := "free"
@@ -75,6 +107,19 @@ func _ready() -> void:
 	root.add_child(crosshair)
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_centre(crosshair, 28)
+	box_overlay = BoxOverlay.new()
+	box_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box_overlay)
+	box_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box_notice = _label("", 16, TEXT)
+	box_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	box_notice.offset_left = -300
+	box_notice.offset_right = 300
+	box_notice.offset_top = 100
+	box_notice.offset_bottom = 130
+	box_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box_notice)
 
 	set_caption_visible(false)
 	show_info(false)
@@ -131,7 +176,7 @@ func _mode_button(text: String, mode: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.toggle_mode = true
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 13)
 	b.custom_minimum_size = Vector2(0, 34)
 	var sb := StyleBoxFlat.new()
@@ -148,7 +193,11 @@ func _mode_button(text: String, mode: String) -> Button:
 	sb_on.bg_color = Color(0.86, 0.34, 0.32, 0.95)
 	sb_on.border_color = Color(1, 1, 1, 0.18)
 	b.add_theme_stylebox_override("pressed", sb_on)
-	b.add_theme_stylebox_override("focus", sb.duplicate())
+	var sb_focus: StyleBoxFlat = sb.duplicate()
+	sb_focus.bg_color = Color(0, 0, 0, 0)
+	sb_focus.border_color = Color(0.95, 0.82, 0.53)
+	sb_focus.set_border_width_all(2)
+	b.add_theme_stylebox_override("focus", sb_focus)
 	b.pressed.connect(func() -> void:
 		set_mode(mode)
 		mode_requested.emit(mode))
@@ -197,6 +246,16 @@ func _build_top_bar() -> void:
 	subtitle_label = _label("BodyParts3D", 11, DIM)
 	titles.add_child(subtitle_label)
 	row.add_child(titles)
+	var menu_button := Button.new()
+	menu_button.text = "Main menu"
+	menu_button.tooltip_text = "Unload this view and choose another region"
+	menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	row.add_child(menu_button)
+	credits_button = Button.new()
+	credits_button.text = "Credits"
+	credits_button.tooltip_text = "Data attribution and license notices"
+	credits_button.pressed.connect(func() -> void: credits_requested.emit())
+	row.add_child(credits_button)
 	row.add_child(_spacer())
 
 	var modes := HBoxContainer.new()
@@ -214,16 +273,22 @@ func _build_top_bar() -> void:
 
 func _build_left_panel() -> void:
 	left_panel = _panel()
-	left_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	left_panel.offset_left = 16
+	left_panel.offset_right = 306
 	left_panel.offset_top = 92
+	left_panel.offset_bottom = -16
 	left_panel.custom_minimum_size = Vector2(290, 0)
 	left_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(left_panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_panel.add_child(scroll)
 	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 8)
-	left_panel.add_child(col)
+	scroll.add_child(col)
 
 	col.add_child(_section("FIND A STRUCTURE"))
 	search_box = LineEdit.new()
@@ -248,14 +313,34 @@ func _build_left_panel() -> void:
 	_add_slider(col, "veins", "Veins", ACCENT_V, 1.0)
 	_add_slider(col, "heart", "Heart", ACCENT_H, 1.0)
 	_add_slider(col, "context", "Body context", Color(0.65, 0.75, 0.9), 0.35)
+	_add_slider(col, "z_organs", "Z-Anatomy comparison", Color(0.68, 0.48, 0.77), 0.5)
+	z_organs_check = CheckBox.new()
+	z_organs_check.text = "Show Z-Anatomy organs"
+	z_organs_check.tooltip_text = "Approximate comparison, not clinically aligned. Includes some BodyParts3D organs."
+	z_organs_check.toggled.connect(func(on: bool) -> void: z_organs_toggled.emit(on))
+	col.add_child(z_organs_check)
+	_add_slider(col, "hra_heart", "HRA male heart", Color(0.24, 0.74, 0.67), 0.5)
+	hra_heart_check = CheckBox.new()
+	hra_heart_check.text = "Show HRA male heart"
+	hra_heart_check.tooltip_text = "Approximate comparison, not clinically aligned."
+	hra_heart_check.toggled.connect(func(on: bool) -> void: hra_heart_toggled.emit(on))
+	col.add_child(hra_heart_check)
 
 	context_check = CheckBox.new()
-	context_check.text = "Show body outline   B"
+	context_check.text = "Show BodyParts3D context   B"
 	context_check.button_pressed = true
 	context_check.add_theme_font_size_override("font_size", 12)
 	context_check.add_theme_color_override("font_color", TEXT)
 	context_check.toggled.connect(func(on: bool) -> void: context_toggled.emit(on))
 	col.add_child(context_check)
+
+	extended_check = CheckBox.new()
+	extended_check.text = "Show extra vessels (slower)"
+	extended_check.button_pressed = false
+	extended_check.add_theme_font_size_override("font_size", 12)
+	extended_check.add_theme_color_override("font_color", TEXT)
+	extended_check.toggled.connect(func(on: bool) -> void: extended_toggled.emit(on))
+	col.add_child(extended_check)
 
 	labels_check = CheckBox.new()
 	labels_check.text = "Show labels   L"
@@ -264,6 +349,62 @@ func _build_left_panel() -> void:
 	labels_check.add_theme_color_override("font_color", TEXT)
 	labels_check.toggled.connect(func(on: bool) -> void: labels_toggled.emit(on))
 	col.add_child(labels_check)
+
+	show_all_button = Button.new()
+	show_all_button.text = "Restore hidden structures"
+	show_all_button.tooltip_text = "Restores individually hidden structures; layer visibility and opacity are unchanged."
+	show_all_button.add_theme_font_size_override("font_size", 12)
+	show_all_button.pressed.connect(func() -> void: show_all_requested.emit())
+	col.add_child(show_all_button)
+	undo_box_button = Button.new()
+	undo_box_button.text = "Undo last box hide   Ctrl+Z"
+	undo_box_button.disabled = true
+	undo_box_button.pressed.connect(func() -> void: undo_box_requested.emit())
+	col.add_child(undo_box_button)
+	var box_help := _label("Shift + drag: hide all intersecting vessels, including behind others. Esc cancels.", 10, DIM)
+	box_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(box_help)
+
+	col.add_child(_label("Hidden structure saves · this view", 12, TEXT))
+	preset_name = LineEdit.new()
+	preset_name.placeholder_text = "Name a visibility save"
+	preset_name.max_length = 60
+	col.add_child(preset_name)
+	var save_button := Button.new()
+	save_button.text = "Save hidden structures"
+	save_button.pressed.connect(_request_preset_save)
+	col.add_child(save_button)
+	preset_option = OptionButton.new()
+	preset_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preset_option.add_item("No saves in this view")
+	preset_option.disabled = true
+	col.add_child(preset_option)
+	var preset_row := HBoxContainer.new()
+	var load_button := Button.new()
+	load_button.text = "Load"
+	load_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	load_button.pressed.connect(func() -> void:
+		if not preset_option.disabled:
+			preset_load_requested.emit(preset_option.get_item_text(preset_option.selected)))
+	preset_row.add_child(load_button)
+	var delete_button := Button.new()
+	delete_button.text = "Delete"
+	delete_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	delete_button.pressed.connect(func() -> void:
+		if not preset_option.disabled:
+			_confirm_preset("delete", preset_option.get_item_text(preset_option.selected)))
+	preset_row.add_child(delete_button)
+	col.add_child(preset_row)
+	preset_message = _label("Saves individual hidden structures only, not layers or opacity.", 10, DIM)
+	preset_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(preset_message)
+	preset_confirm = ConfirmationDialog.new()
+	root.add_child(preset_confirm)
+	preset_confirm.confirmed.connect(func() -> void:
+		if _pending_action == "save":
+			preset_save_requested.emit(_pending_name, true)
+		elif _pending_action == "delete":
+			preset_delete_requested.emit(_pending_name))
 
 	col.add_child(HSeparator.new())
 	col.add_child(_section("GRAPHICS"))
@@ -274,7 +415,7 @@ func _build_left_panel() -> void:
 	quality_option = OptionButton.new()
 	quality_option.add_theme_font_size_override("font_size", 12)
 	quality_option.custom_minimum_size = Vector2(140, 28)
-	quality_option.focus_mode = Control.FOCUS_NONE
+	quality_option.focus_mode = Control.FOCUS_ALL
 	for item in [["Performance", "performance"], ["Balanced", "balanced"], ["High", "high"]]:
 		quality_option.add_item(item[0])
 		quality_option.set_item_metadata(quality_option.item_count - 1, item[1])
@@ -282,15 +423,37 @@ func _build_left_panel() -> void:
 		quality_changed.emit(String(quality_option.get_item_metadata(i))))
 	qrow.add_child(quality_option)
 	col.add_child(qrow)
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 8)
+	srow.add_child(_label("3D resolution", 12, TEXT))
+	srow.add_child(_spacer())
+	scale_option = OptionButton.new()
+	scale_option.add_theme_font_size_override("font_size", 12)
+	scale_option.custom_minimum_size = Vector2(140, 28)
+	scale_option.focus_mode = Control.FOCUS_ALL
+	for item in [["Preset default", 0.0], ["50%", 0.5], ["65%", 0.65], ["75%", 0.75], ["90%", 0.9], ["100%", 1.0]]:
+		scale_option.add_item(item[0])
+		scale_option.set_item_metadata(scale_option.item_count - 1, item[1])
+	scale_option.item_selected.connect(func(i: int) -> void:
+		render_scale_changed.emit(float(scale_option.get_item_metadata(i))))
+	srow.add_child(scale_option)
+	col.add_child(srow)
+	graphics_lock_label = _label("Lowest graphics locked for now", 10, DIM)
+	graphics_lock_label.visible = false
+	col.add_child(graphics_lock_label)
 
 	col.add_child(HSeparator.new())
 	var help := _label("WASD fly  ·  Q/E down/up  ·  Shift boost  ·  wheel = speed\n" \
-			+ "Click to capture the mouse  ·  Esc releases  ·  right-click flies to a part\n" \
+			+ "Click to capture  ·  H hides  ·  Shift + drag box-hides  ·  Esc cancels/releases\n" \
 			+ "1 / 2 / 3 modes  ·  Space pauses  ·  ←/→ stations  ·  Tab hides the UI",
 			10, Color(0.52, 0.57, 0.66))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(262, 0)
 	col.add_child(help)
+	var pad_help := _label("Controller: Start = menu  ·  Y = mode  ·  A = inspect/pause", 10, Color(0.52, 0.57, 0.66))
+	pad_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pad_help.custom_minimum_size = Vector2(262, 0)
+	col.add_child(pad_help)
 
 
 func _add_slider(parent: Control, bucket: String, caption: String, tint: Color, value: float) -> void:
@@ -358,6 +521,26 @@ func _build_info_panel() -> void:
 		if _current_id != "":
 			part_picked.emit(_current_id))
 	col.add_child(fly_button)
+	visibility_button = Button.new()
+	visibility_button.add_theme_font_size_override("font_size", 12)
+	visibility_button.custom_minimum_size = Vector2(0, 30)
+	visibility_button.pressed.connect(func() -> void:
+		if _current_id != "":
+			part_visibility_requested.emit(_current_id))
+	col.add_child(visibility_button)
+	part_opacity_label = _label("Structure opacity: 100%", 12, TEXT)
+	col.add_child(part_opacity_label)
+	part_opacity_slider = HSlider.new()
+	part_opacity_slider.min_value = 0.0
+	part_opacity_slider.max_value = 1.0
+	part_opacity_slider.step = 0.01
+	part_opacity_slider.value = 1.0
+	part_opacity_slider.tooltip_text = "Multiplies the layer opacity; 100% uses the layer setting."
+	part_opacity_slider.value_changed.connect(func(value: float) -> void:
+		part_opacity_label.text = "Structure opacity: %d%%" % roundi(value * 100.0)
+		if not _current_id.is_empty():
+			part_opacity_changed.emit(_current_id, value))
+	col.add_child(part_opacity_slider)
 
 
 func _build_caption() -> void:
@@ -449,6 +632,34 @@ func set_quality(quality: String) -> void:
 			return
 
 
+func set_regional_view(regional: bool) -> void:
+	mode_buttons["tour"].disabled = regional
+	mode_buttons["interior"].disabled = regional
+	mode_buttons["tour"].tooltip_text = "Available in All anatomy" if regional else ""
+	mode_buttons["interior"].tooltip_text = "Available in All anatomy" if regional else ""
+	context_check.disabled = regional
+	context_check.tooltip_text = "Body context is available in All anatomy" if regional else ""
+	sliders["context"].editable = not regional
+	hra_heart_check.disabled = regional
+	sliders["hra_heart"].editable = not regional
+	z_organs_check.disabled = regional
+	sliders["z_organs"].editable = not regional
+	z_organs_check.tooltip_text = "Available in All anatomy; approximate comparison, not clinically aligned."
+
+
+func set_graphics_locked(locked: bool) -> void:
+	quality_option.disabled = locked
+	scale_option.disabled = locked
+	graphics_lock_label.visible = locked
+
+
+func set_render_scale(scale: float) -> void:
+	for i in scale_option.item_count:
+		if is_equal_approx(float(scale_option.get_item_metadata(i)), scale):
+			scale_option.select(i)
+			return
+
+
 func set_vignette(on: bool) -> void:
 	if vignette:
 		vignette.visible = on
@@ -462,7 +673,12 @@ func populate(matches: Array) -> void:
 	list.clear()
 	_list_ids.clear()
 	for p in matches:
-		var idx := list.add_item(String(p["name"]))
+		var name := String(p["name"])
+		if bool(p.get("extended", false)):
+			name += "  ·  extra"
+		if bool(p.get("hidden", false)):
+			name += "  ·  hidden"
+		var idx := list.add_item(name)
 		list.set_item_tooltip(idx, "%s  ·  %s" % [String(p["fma"]), String(p["group"])])
 		var colour := ACCENT_A
 		match String(p["group"]):
@@ -470,6 +686,8 @@ func populate(matches: Array) -> void:
 				colour = ACCENT_V
 			"heart":
 				colour = ACCENT_H
+			"context", "organ", "comparison":
+				colour = Color(0.65, 0.75, 0.9)
 		list.set_item_custom_fg_color(idx, colour)
 		_list_ids.append(String(p["id"]))
 
@@ -483,6 +701,10 @@ func show_part(part: Dictionary) -> void:
 		clear_part()
 		return
 	_current_id = String(part["id"])
+	var factor := float(part.get("opacity_factor", 1.0))
+	part_opacity_slider.set_value_no_signal(factor)
+	part_opacity_label.text = "Structure opacity: %d%%" % roundi(factor * 100.0)
+	visibility_button.text = "Show this structure" if bool(part.get("hidden", false)) else "Hide this structure"
 	show_info(true)
 	name_label.text = String(part["name"])
 	var colour := ACCENT_A
@@ -544,6 +766,18 @@ func toggle_panels() -> void:
 	crosshair.visible = panel_visible and _mode == "free"
 
 
+func focus_controller_menu() -> void:
+	if not panel_visible:
+		toggle_panels()
+	(mode_buttons[_mode] as Button).grab_focus()
+
+
+func release_controller_menu() -> void:
+	quality_option.get_popup().hide()
+	scale_option.get_popup().hide()
+	root.get_viewport().gui_release_focus()
+
+
 func mouse_over_ui() -> bool:
 	var m := root.get_viewport().get_mouse_position()
 	for c in [top_bar, left_panel, info_panel, caption_panel]:
@@ -578,3 +812,55 @@ class Crosshair extends Control:
 		var c := size * 0.5
 		draw_arc(c, 9.0, 0.0, TAU, 32, Color(1, 1, 1, 0.30), 1.0, true)
 		draw_arc(c, 2.0, 0.0, TAU, 16, Color(1, 1, 1, 0.75), 1.0, true)
+
+
+func _request_preset_save() -> void:
+	var name := preset_name.text.strip_edges()
+	for i in preset_option.item_count:
+		if not preset_option.disabled and preset_option.get_item_text(i) == name:
+			_confirm_preset("save", name)
+			return
+	preset_save_requested.emit(name, false)
+
+
+func _confirm_preset(action: String, name: String) -> void:
+	_pending_action = action
+	_pending_name = name
+	preset_confirm.dialog_text = ("Replace save ‘%s’?" if action == "save" else "Delete save ‘%s’?") % name
+	preset_confirm.popup_centered()
+
+
+func set_preset_names(names: Array, selected: String = "") -> void:
+	preset_option.clear()
+	preset_option.disabled = names.is_empty()
+	if names.is_empty():
+		preset_option.add_item("No saves in this view")
+		return
+	for name in names:
+		preset_option.add_item(String(name))
+		if name == selected:
+			preset_option.select(preset_option.item_count - 1)
+
+
+func set_preset_message(message: String) -> void:
+	preset_message.text = message
+
+
+class BoxOverlay extends Control:
+	var box := Rect2()
+	var active := false
+
+	func _draw() -> void:
+		if active:
+			draw_rect(box, Color(0.38, 0.72, 1.0, 0.16), true)
+			draw_rect(box, Color(0.65, 0.85, 1.0, 0.95), false, 2.0)
+
+
+func set_box_drag(active: bool, box: Rect2 = Rect2()) -> void:
+	box_overlay.active = active
+	box_overlay.box = box
+	box_overlay.queue_redraw()
+
+
+func set_box_notice(text: String) -> void:
+	box_notice.text = text

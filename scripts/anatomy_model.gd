@@ -25,10 +25,14 @@ const BUCKET := {
 	"heart_valve": "heart",
 	"heart_blood": "heart",
 	"context": "context",
+	"z_organs": "z_organs",
+	"hra_heart": "hra_heart",
 }
 
 # material key -> colour, roughness, emission colour, emission strength
 const SPEC := {
+	"hra_heart": [Color(0.24, 0.74, 0.67), 0.65, Color(0.03, 0.10, 0.08), 0.15],
+	"z_organs": [Color(0.68, 0.48, 0.77), 0.75, Color(0.08, 0.04, 0.10), 0.12],
 	"artery": [Color(0.82, 0.13, 0.14), 0.42, Color(0.34, 0.02, 0.02), 0.55],
 	"vein": [Color(0.13, 0.28, 0.75), 0.42, Color(0.02, 0.05, 0.30), 0.55],
 	"heart_muscle": [Color(0.62, 0.17, 0.23), 0.55, Color(0.24, 0.03, 0.05), 0.60],
@@ -40,8 +44,23 @@ var parts: Array = []                          # catalogue entries with .node fi
 var by_id: Dictionary = {}
 var meta: Dictionary = {}
 var detail := 2
+var region := "all"
+var region_entries: Dictionary = {}
 var context_root: Node3D
 var circulatory_root: Node3D
+var supplemental_root: Node3D
+var extended_root: Node3D
+var hra_heart_root: Node3D
+var _hra_heart_on := false
+var _hra_heart_catalog: Array = []
+var z_organs_root: Node3D
+var _z_organs_on := false
+var _z_organs_catalog: Array = []
+var _extended_on := false
+var _hidden_ids: Dictionary = {}
+# Relative to the layer slider; persists across LOD changes in this view.
+var _part_opacities: Dictionary = {}
+var _part_materials: Dictionary = {}
 var highlighted: Node3D = null
 var bounds := AABB()
 
@@ -51,13 +70,28 @@ var _context_material: StandardMaterial3D
 var _hl_material: StandardMaterial3D
 var _face_cache: Dictionary = {}
 var _face_cache_order: Array = []
+var _hole_center := Vector3.ZERO
+var _hole_radius := 0.0
 
 
-func load_anatomy(detail_level: int = 2) -> bool:
+func load_anatomy(detail_level: int = 2, selected_region: String = "all") -> bool:
+	if selected_region not in ["all", "torso", "lower", "head", "heart", "cardiac"]:
+		push_error("Unknown anatomy region: " + selected_region)
+		return false
+	region = selected_region
+	if region != "all":
+		var regions := _read_json(DATA_DIR + "regions.json")
+		region_entries = regions.get(region, {})
+		if region_entries.is_empty():
+			push_error("Missing regional catalogue: " + region)
+			return false
 	meta = _read_json(DATA_DIR + "parts.json")
 	if meta.is_empty():
 		push_error("parts.json missing")
 		return false
+	if region == "all":
+		_z_organs_catalog = _read_json(DATA_DIR + "comparison_z_organs.json").get("parts", [])
+		_hra_heart_catalog = _read_json(DATA_DIR + "comparison_hra_heart.json").get("parts", [])
 	_ensure_materials()
 	return _build(detail_level)
 
@@ -78,6 +112,7 @@ func _teardown() -> void:
 	parts.clear()
 	by_id.clear()
 	_by_material.clear()
+	_part_materials.clear()
 	if circulatory_root != null:
 		circulatory_root.visible = false
 		circulatory_root.queue_free()
@@ -86,36 +121,70 @@ func _teardown() -> void:
 		context_root.visible = false
 		context_root.queue_free()
 		context_root = null
+	if supplemental_root != null:
+		supplemental_root.visible = false
+		supplemental_root.queue_free()
+		supplemental_root = null
+	if hra_heart_root != null:
+		hra_heart_root.visible = false
+		hra_heart_root.queue_free()
+		hra_heart_root = null
+	if z_organs_root != null:
+		z_organs_root.visible = false
+		z_organs_root.queue_free()
+		z_organs_root = null
+	if extended_root != null:
+		extended_root.visible = false
+		extended_root.queue_free()
+		extended_root = null
 
 
 func _build(detail_level: int) -> bool:
 	detail = detail_level
-	var suffix: String = DETAIL_SUFFIX.get(detail_level, "")
-	context_root = _instance_gltf(DATA_DIR + "context%s.glb" % suffix)
-	circulatory_root = _instance_gltf(DATA_DIR + "circulatory%s.glb" % suffix)
-	if circulatory_root == null:
+	var suffix: String = DETAIL_SUFFIX.get(detail, "")
+	if region == "all":
+		context_root = _instance_gltf(DATA_DIR + "context%s.glb" % suffix)
+		circulatory_root = _instance_gltf(DATA_DIR + "circulatory%s.glb" % suffix)
+		supplemental_root = _instance_gltf(DATA_DIR + "additional_circulatory%s.glb" % suffix)
+	else:
+		circulatory_root = _instance_gltf(DATA_DIR + "region_%s%s.glb" % [region, suffix])
+	if circulatory_root == null or (region == "all" and supplemental_root == null):
+		# These nodes have not yet been attached to the tree.
+		for n in [context_root, circulatory_root, supplemental_root]:
+			if n != null:
+				n.free()
+		context_root = null
+		circulatory_root = null
+		supplemental_root = null
 		return false
 
 	# join the catalogue with the instantiated meshes
 	var meshes := _collect_meshes(circulatory_root)
+	if supplemental_root != null:
+		meshes.merge(_collect_meshes(supplemental_root))
+		add_child(supplemental_root)
 	if context_root != null:
 		add_child(context_root)
 		meshes.merge(_collect_meshes(context_root))
 	add_child(circulatory_root)
 
 	var first := true
-	for entry in meta.get("parts", []):
-		var id: String = entry["id"]
+	for source_entry in meta.get("parts", []):
+		var id: String = source_entry["id"]
+		if region != "all" and not region_entries.has(id):
+			continue
+		var entry: Dictionary = source_entry.duplicate(true)
+		if region != "all":
+			entry.merge(region_entries[id], true)
 		var key: String = entry["material"]
 		var node: MeshInstance3D = meshes.get(id)
 		entry["node"] = node
+		entry["hidden"] = _hidden_ids.has(id)
 		var lo := Vector3(entry["min"][0], entry["min"][1], entry["min"][2])
 		var hi := Vector3(entry["max"][0], entry["max"][1], entry["max"][2])
 		entry["aabb"] = AABB(lo, hi - lo)
 		if node != null:
-			node.set_surface_override_material(0, _material_for(key, _opacity.get(key, 1.0)))
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			_prepare_part_node(entry, node)
 		if not _by_material.has(key):
 			_by_material[key] = []
 		_by_material[key].append(entry)
@@ -124,7 +193,170 @@ func _build(detail_level: int) -> bool:
 		parts.append(entry)
 		by_id[id] = entry
 	set_context_visible(_context_on)
+	if _extended_on and not set_extended_visible(true):
+		return false
+	if _z_organs_on and not set_z_organs_visible(true):
+		return false
+	if _hra_heart_on and not set_hra_heart_visible(true):
+		return false
 	return true
+
+
+func _prepare_part_node(entry: Dictionary, node: MeshInstance3D) -> void:
+	var key: String = entry["material"]
+	node.visible = not bool(entry.get("hidden", false))
+	_apply_part_material(entry)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+
+## Load the optional 400-part is_a layer only when requested.
+func set_extended_visible(on: bool) -> bool:
+	if on and extended_root == null:
+		var suffix: String = DETAIL_SUFFIX.get(detail, "")
+		var filename := "extended_circulatory%s.glb" % suffix if region == "all" else "region_%s_extended%s.glb" % [region, suffix]
+		var loaded := _instance_gltf(DATA_DIR + filename)
+		if loaded == null:
+			_extended_on = false
+			return false
+		var meshes := _collect_meshes(loaded)
+		for entry in parts:
+			if not bool(entry.get("extended", false)):
+				continue
+			var node: MeshInstance3D = meshes.get(String(entry["id"]))
+			if node == null:
+				push_error("missing extended mesh %s" % entry["id"])
+				loaded.free()
+				_extended_on = false
+				return false
+		# Only publish references after every mesh has been validated.
+		extended_root = loaded
+		add_child(extended_root)
+		for entry in parts:
+			if bool(entry.get("extended", false)):
+				var node: MeshInstance3D = meshes[String(entry["id"])]
+				entry["node"] = node
+				_prepare_part_node(entry, node)
+	_extended_on = on
+	if extended_root != null:
+		extended_root.visible = on
+	return true
+
+
+func is_extended_visible() -> bool:
+	return _extended_on and extended_root != null and extended_root.visible
+
+
+## Optional comparison layer. Registered approximately, not a clinical overlay.
+func set_z_organs_visible(on: bool) -> bool:
+	if region != "all":
+		return false
+	if on and z_organs_root == null:
+		var loaded := _instance_gltf(DATA_DIR + "comparison_z_organs.glb")
+		if _z_organs_catalog.is_empty() or loaded == null:
+			if loaded != null:
+				loaded.free()
+			return false
+		var meshes := _collect_meshes(loaded)
+		for entry in _z_organs_catalog:
+			if not meshes.has(String(entry["id"])):
+				loaded.free()
+				return false
+		z_organs_root = loaded
+		add_child(z_organs_root)
+		for source in _z_organs_catalog:
+			var entry: Dictionary = source.duplicate(true)
+			var id := String(entry["id"])
+			entry["node"] = meshes[id]
+			entry["hidden"] = _hidden_ids.has(id)
+			var lo := Vector3(entry["min"][0], entry["min"][1], entry["min"][2])
+			var hi := Vector3(entry["max"][0], entry["max"][1], entry["max"][2])
+			entry["aabb"] = AABB(lo, hi - lo)
+			_prepare_part_node(entry, entry["node"])
+			parts.append(entry)
+			by_id[id] = entry
+			if not _by_material.has("z_organs"):
+				_by_material["z_organs"] = []
+			_by_material["z_organs"].append(entry)
+	_z_organs_on = on
+	if z_organs_root != null:
+		z_organs_root.visible = on
+	return true
+
+
+## Optional comparison layer. Registered approximately, not a clinical overlay.
+func set_hra_heart_visible(on: bool) -> bool:
+	if region != "all":
+		return false
+	if on and hra_heart_root == null:
+		var loaded := _instance_gltf(DATA_DIR + "comparison_hra_heart.glb")
+		if _hra_heart_catalog.is_empty() or loaded == null:
+			if loaded != null:
+				loaded.free()
+			return false
+		var meshes := _collect_meshes(loaded)
+		for entry in _hra_heart_catalog:
+			if not meshes.has(String(entry["id"])):
+				loaded.free()
+				return false
+		hra_heart_root = loaded
+		add_child(hra_heart_root)
+		for source in _hra_heart_catalog:
+			var entry: Dictionary = source.duplicate(true)
+			var id := String(entry["id"])
+			entry["node"] = meshes[id]
+			entry["hidden"] = _hidden_ids.has(id)
+			var lo := Vector3(entry["min"][0], entry["min"][1], entry["min"][2])
+			var hi := Vector3(entry["max"][0], entry["max"][1], entry["max"][2])
+			entry["aabb"] = AABB(lo, hi - lo)
+			_prepare_part_node(entry, entry["node"])
+			parts.append(entry)
+			by_id[id] = entry
+			if not _by_material.has("hra_heart"):
+				_by_material["hra_heart"] = []
+			_by_material["hra_heart"].append(entry)
+	_hra_heart_on = on
+	if hra_heart_root != null:
+		hra_heart_root.visible = on
+	return true
+
+
+## Individual visibility is independent of group opacity and the extra layer.
+func has_part_id(id: String) -> bool:
+	if by_id.has(id):
+		return true
+	for catalog in [_z_organs_catalog, _hra_heart_catalog]:
+		for entry in catalog:
+			if String(entry["id"]) == id:
+				return true
+	return false
+
+
+func set_part_hidden(id: String, hidden: bool) -> void:
+	if not has_part_id(id):
+		return
+	if hidden:
+		_hidden_ids[id] = true
+	else:
+		_hidden_ids.erase(id)
+	if not by_id.has(id):
+		return
+	var part: Dictionary = by_id[id]
+	part["hidden"] = hidden
+	var node: MeshInstance3D = part.get("node")
+	if node != null:
+		node.visible = not hidden
+
+
+func hidden_part_ids() -> Array:
+	var ids := _hidden_ids.keys()
+	ids.sort()
+	return ids
+
+
+func show_all_parts() -> void:
+	for id in _hidden_ids.keys():
+		set_part_hidden(String(id), false)
 
 
 func _read_json(path: String) -> Dictionary:
@@ -171,7 +403,7 @@ func _collect_meshes(root: Node) -> Dictionary:
 # ------------------------------------------------------------------ materials
 var _opacity: Dictionary = {                      # material key -> 0..1
 	"artery": 1.0, "vein": 1.0, "heart_muscle": 1.0,
-	"heart_valve": 1.0, "heart_blood": 1.0, "context": 0.35,
+	"heart_valve": 1.0, "heart_blood": 1.0, "context": 0.35, "z_organs": 0.5, "hra_heart": 0.5,
 }
 var _context_on := false
 var _mottle := 1.0
@@ -220,7 +452,7 @@ func _make_shader_material(shader: Shader, spec: Array, alpha: float) -> ShaderM
 
 func _material_for(key: String, opacity: float) -> Material:
 	if key == "context":
-		_context_material.albedo_color.a = opacity * 0.30
+		_context_material.albedo_color.a = opacity
 		return _context_material
 	var pair: Array = _mats.get(key, _mats["artery"])
 	var mat: ShaderMaterial = pair[1] if opacity < 0.999 else pair[0]
@@ -230,33 +462,77 @@ func _material_for(key: String, opacity: float) -> Material:
 	return mat
 
 
+func part_opacity(id: String) -> float:
+	return float(_part_opacities.get(id, 1.0))
+
+
+func effective_part_opacity(part: Dictionary) -> float:
+	return float(_opacity.get(part.get("material", ""), 1.0)) * part_opacity(String(part.get("id", "")))
+
+
+func set_part_opacity(id: String, value: float) -> void:
+	if not by_id.has(id):
+		return
+	_part_opacities[id] = clampf(value, 0.0, 1.0)
+	_apply_part_material(by_id[id])
+
+
+func _apply_part_material(part: Dictionary) -> void:
+	var node: MeshInstance3D = part.get("node")
+	if node == null:
+		return
+	var id := String(part["id"])
+	var key := String(part["material"])
+	var alpha := effective_part_opacity(part)
+	# Unmodified parts share materials to keep memory and draw state low. A
+	# modified part gets a private material so its slider affects only that ID.
+	var mat := _material_for(key, float(_opacity.get(key, 1.0)))
+	if not is_equal_approx(part_opacity(id), 1.0):
+		mat = _material_for(key, alpha).duplicate()
+		# _material_for updates shared uniforms, so restore the shared alpha.
+		_material_for(key, float(_opacity.get(key, 1.0)))
+		_part_materials[id] = mat
+	else:
+		_part_materials.erase(id)
+	node.set_surface_override_material(0, mat)
+
+
 func set_bucket_opacity(bucket: String, opacity: float) -> void:
-	for key in _mats.keys():
+	for key in _opacity.keys():
 		if BUCKET.get(key, "") != bucket:
 			continue
-		_opacity[key] = opacity
-		var mat := _material_for(key, opacity)
+		_opacity[key] = clampf(opacity, 0.0, 1.0)
+		_material_for(key, _opacity[key])
 		for entry in _by_material.get(key, []):
-			var node: MeshInstance3D = entry.get("node")
-			if node != null:
-				node.set_surface_override_material(0, mat)
-	if bucket == "context":
-		_context_material.albedo_color.a = clampf(opacity, 0.0, 1.0) * 0.30
+			_apply_part_material(entry)
 
 
 ## The cutaway sphere: geometry closer to the camera than `radius` is discarded,
 ## so a flying camera always has room around it.
 func set_hole(centre: Vector3, radius: float) -> void:
+	if is_equal_approx(radius, _hole_radius) and (radius <= 0.0 or centre.is_equal_approx(_hole_center)):
+		return
+	_hole_center = centre
+	_hole_radius = radius
 	for key in _mats.keys():
 		for mat in _mats[key]:
 			(mat as ShaderMaterial).set_shader_parameter("hole_center", centre)
 			(mat as ShaderMaterial).set_shader_parameter("hole_radius", radius)
+	for mat in _part_materials.values():
+		if mat is ShaderMaterial:
+			mat.set_shader_parameter("hole_center", centre)
+			mat.set_shader_parameter("hole_radius", radius)
 
 
 func set_heart_emission(energy: float) -> void:
 	for key in ["heart_muscle", "heart_blood"]:
 		for mat in _mats[key]:
 			(mat as ShaderMaterial).set_shader_parameter("emission_strength", energy)
+	for id in _part_materials:
+		if by_id.has(id) and String(by_id[id].get("material", "")) in ["heart_muscle", "heart_blood"]:
+			var mat: Material = _part_materials[id]
+			if mat is ShaderMaterial:
+				mat.set_shader_parameter("emission_strength", energy)
 
 
 ## 0 disables the per-fragment mottling noise (cheapest, for low-end GPUs).
@@ -265,6 +541,9 @@ func set_mottle(amount: float) -> void:
 	for key in _mats.keys():
 		for mat in _mats[key]:
 			(mat as ShaderMaterial).set_shader_parameter("mottle", _mottle)
+	for mat in _part_materials.values():
+		if mat is ShaderMaterial:
+			mat.set_shader_parameter("mottle", _mottle)
 
 
 func set_context_visible(on: bool) -> void:
@@ -278,7 +557,7 @@ func is_context_visible() -> bool:
 
 
 func is_circulatory(part: Dictionary) -> bool:
-	return String(part.get("group", "")) != "context"
+	return String(part.get("group", "")) not in ["context", "comparison"]
 
 
 ## Triangle count of a part at the current detail level.
@@ -297,57 +576,75 @@ func total_tris(include_context := true) -> int:
 	for p in parts:
 		if not include_context and p["group"] == "context":
 			continue
+		if bool(p.get("extended", false)) and not _extended_on:
+			continue
+		if bool(p.get("hidden", false)) or (p.get("material", "") == "z_organs" and not _z_organs_on) or (p.get("material", "") == "hra_heart" and not _hra_heart_on):
+			continue
 		total += tris_of(p)
 	return total
 
 
 # --------------------------------------------------------------------- picking
 func pick(origin: Vector3, dir: Vector3) -> Dictionary:
+	# Catalogue bounds are in model space; triangle vertices are in mesh space.
+	# A bounding-box intersection is only a broad phase, never a pick by itself.
+	var local_origin := to_local(origin)
+	var local_dir := global_transform.basis.inverse() * dir
 	var cands: Array = []
 	for p in parts:
-		if not is_circulatory(p):
-			continue                                     # the ghost body never blocks picking
-		var hit = (p["aabb"] as AABB).intersects_ray(origin, dir)
+		if effective_part_opacity(p) <= 0.001:
+			continue
+		var node: MeshInstance3D = p.get("node")
+		if node == null or not node.is_visible_in_tree():
+			continue
+		var box: AABB = p["aabb"]
+		var hit = box.intersects_ray(local_origin, local_dir)
 		if hit != null:
-			cands.append({"p": p, "d": origin.distance_to(hit)})
-	if cands.is_empty():
-		return {}
+			# An origin inside a box has a lower bound of zero, not the exit distance.
+			var distance := 0.0 if box.has_point(local_origin) else origin.distance_to(to_global(hit))
+			cands.append({"p": p, "d": distance})
 	cands.sort_custom(func(a, b): return a["d"] < b["d"])
-	for i in mini(cands.size(), 5):
-		var p: Dictionary = cands[i]["p"]
-		if _ray_hits_mesh(p, origin, dir):
-			return p
-	return cands[0]["p"]
+	var best := {}
+	var best_distance := INF
+	for cand in cands:
+		if float(cand["d"]) > best_distance:
+			break
+		var distance := _ray_mesh_distance(cand["p"], origin, dir)
+		if distance < best_distance:
+			best_distance = distance
+			best = cand["p"]
+	return best
 
 
-func _ray_hits_mesh(part: Dictionary, origin: Vector3, dir: Vector3) -> bool:
+## Return the closest world-space hit distance, or INF for a miss.
+func _ray_mesh_distance(part: Dictionary, origin: Vector3, dir: Vector3) -> float:
 	var id: String = part["id"]
+	var node: MeshInstance3D = part.get("node")
+	if node == null or node.mesh == null:
+		return INF
 	var faces: PackedVector3Array
 	if _face_cache.has(id):
 		faces = _face_cache[id]
 	else:
-		var node: MeshInstance3D = part.get("node")
-		if node == null:
-			return false
 		faces = node.mesh.get_faces()
 		_face_cache[id] = faces
 		_face_cache_order.append(id)
 		while _face_cache_order.size() > 24:
 			_face_cache.erase(_face_cache_order.pop_front())
-	var count := faces.size() / 3
-	var stride := maxi(1, int(ceil(count / 6000.0)))
-	var i := 0
-	while i < count:
-		if Geometry3D.ray_intersects_triangle(origin, dir,
-				faces[i * 3], faces[i * 3 + 1], faces[i * 3 + 2]) != null:
-			return true
-		i += stride
-	return false
+	var local_origin := node.to_local(origin)
+	var local_dir := node.global_transform.basis.inverse() * dir
+	var closest := INF
+	for i in range(0, faces.size(), 3):
+		var hit = Geometry3D.ray_intersects_triangle(local_origin, local_dir,
+				faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			closest = minf(closest, origin.distance_to(node.to_global(hit)))
+	return closest
 
 
 func highlight(part: Dictionary) -> void:
 	var node: Node3D = null
-	if not part.is_empty():
+	if not part.is_empty() and effective_part_opacity(part) > 0.001 and not bool(part.get("hidden", false)):
 		node = part.get("node")
 	if node == highlighted:
 		return
@@ -385,8 +682,6 @@ func parts_matching(query: String) -> Array:
 	var q := query.strip_edges().to_lower()
 	var out: Array = []
 	for p in parts:
-		if not is_circulatory(p):
-			continue
 		if q.is_empty() or String(p["name"]).to_lower().contains(q) \
 				or String(p["fma"]).to_lower().contains(q) \
 				or String(p["group"]).to_lower().contains(q):
