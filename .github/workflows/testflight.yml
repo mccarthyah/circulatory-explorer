@@ -78,9 +78,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --editor --import
+          log="$WORK_DIR/godot-export.log"
+          trap 'code=$?; if [ "$code" -ne 0 ] && [ -f "$log" ]; then while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$log"); fi' EXIT
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --editor --import 2>&1 | tee "$log"
           mkdir -p "$WORK_DIR/export"
-          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --export-release iOS "$WORK_DIR/export/AnatoVue.ipa"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --export-release iOS "$WORK_DIR/export/AnatoVue.ipa" 2>&1 | tee -a "$log"
           test -f "$WORK_DIR/export/AnatoVue.xcodeproj/project.pbxproj"
       - name: Compile unsigned device build
         if: ${{ env.MODE == 'validate' }}
