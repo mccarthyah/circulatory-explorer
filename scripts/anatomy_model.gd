@@ -368,10 +368,9 @@ func _read_json(path: String) -> Dictionary:
 
 
 func _instance_gltf(path: String) -> Node3D:
-	if not FileAccess.file_exists(path):
-		push_error("missing %s" % path)
-		return null
-	# Fast path: the editor already imported the .glb as a PackedScene.
+	# Exported projects usually contain the imported PackedScene and its remap,
+	# not the original .glb. ResourceLoader understands those remaps; FileAccess
+	# does not, so check the imported resource before checking for a raw file.
 	if ResourceLoader.exists(path):
 		var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
 		if res is PackedScene:
@@ -379,6 +378,9 @@ func _instance_gltf(path: String) -> Node3D:
 			if inst != null:
 				return inst
 	# Runtime fallback — also works when the .glb ships as a raw file.
+	if not FileAccess.file_exists(path):
+		push_error("missing %s" % path)
+		return null
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var err := doc.append_from_file(path, state)

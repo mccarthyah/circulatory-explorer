@@ -37,7 +37,7 @@ jobs:
             while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$RUNNER_TEMP/headless.log")
             exit 1
           fi
-      - name: Verify credits inside exported pack
+      - name: Verify credits and anatomy inside exported pack
         shell: bash
         env:
           GODOT: ${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64
@@ -50,7 +50,7 @@ jobs:
           platform="Linux/X11"
           runnable=true
           export_filter="all_resources"
-          include_filter="tests/export_credits.gd"
+          include_filter="*.json,tests/export_credits.gd,tests/export_anatomy.gd"
           exclude_filter=""
           export_path=""
           script_export_mode=1
@@ -61,6 +61,11 @@ jobs:
           "$GODOT" --headless --path . --main-pack "$RUNNER_TEMP/credits.pck" --script res://tests/export_credits.gd 2>&1 | tee "$RUNNER_TEMP/export.log"
           if grep -qE '(SCRIPT ERROR|ERROR:|FAIL:)' "$RUNNER_TEMP/export.log" || ! grep -q 'PASS: exported pack displays embedded attribution' "$RUNNER_TEMP/export.log"; then
             echo "::error::Exported attribution test failed"
+            exit 1
+          fi
+          "$GODOT" --headless --path . --main-pack "$RUNNER_TEMP/credits.pck" --script res://tests/export_anatomy.gd 2>&1 | tee "$RUNNER_TEMP/export-anatomy.log"
+          if grep -qE '(SCRIPT ERROR|ERROR:|FAIL:)' "$RUNNER_TEMP/export-anatomy.log" || ! grep -q 'PASS: exported pack loads anatomy and comparison layers' "$RUNNER_TEMP/export-anatomy.log"; then
+            echo "::error::Exported anatomy test failed"
             exit 1
           fi
       - name: Default Compatibility renderer smoke test (Mesa software OpenGL)
