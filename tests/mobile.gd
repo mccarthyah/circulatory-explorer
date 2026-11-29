@@ -128,7 +128,8 @@ func _run() -> void:
 	check(hud.left_panel.visible, "swiping a drawer button does not activate it")
 	hud.set_regional_view(true)
 	for box in [hud.context_check, hud.z_organs_check, hud.hra_heart_check]:
-		check(not box.disabled, "regional optional anatomy checkbox enabled")
+		check(not box.disabled, "regional optional anatomy checkbox enabled: " + box.text)
+		box.set_pressed_no_signal(false)
 		hud.mobile_controls_scroll.ensure_control_visible(box)
 		await process_frame
 		await process_frame
@@ -137,9 +138,9 @@ func _run() -> void:
 		await process_frame
 		send_touch(start, false)
 		await process_frame
-		check(box.button_pressed, "touch tap enables anatomy checkbox")
+		check(box.button_pressed, "touch tap enables anatomy checkbox: " + box.text)
 		await swipe(start, start - Vector2(0, 55))
-		check(box.button_pressed, "swipe does not toggle anatomy checkbox")
+		check(box.button_pressed, "swipe does not toggle anatomy checkbox: " + box.text)
 	hud.set_regional_view(false)
 	for i in 80:
 		hud.list.add_item("Structure %d" % i)
