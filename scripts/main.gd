@@ -59,6 +59,7 @@ const HOLE_INTERIOR := 1.6
 const CREDITS_DIALOG := preload("res://scripts/credits_dialog.gd")
 const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
 const BOX_SELECTION := preload("res://scripts/box_selection.gd")
+const VESSEL_BRANCHES := preload("res://scripts/vessel_branches.gd")
 const PRESETS_SCRIPT := preload("res://scripts/visibility_presets.gd")
 const MODEL_SCRIPT := preload("res://scripts/anatomy_model.gd")
 const HUD_SCRIPT := preload("res://scripts/explorer_hud.gd")
@@ -68,6 +69,8 @@ const PATH_SCRIPT := preload("res://scripts/blood_path.gd")
 var model
 var visibility_presets = PRESETS_SCRIPT.new()
 var box_selection = BOX_SELECTION.new()
+var vessel_branches = VESSEL_BRANCHES.new()
+var _last_branch_ids: Array = []
 var _box_dragging := false
 var _box_start := Vector2.ZERO
 var _box_end := Vector2.ZERO
@@ -134,6 +137,8 @@ func _ready() -> void:
 	hud.context_toggled.connect(_on_context_toggled)
 	hud.extended_toggled.connect(_on_extended_toggled)
 	hud.part_visibility_requested.connect(_on_part_visibility_requested)
+	hud.hide_branch_requested.connect(_on_hide_branch_requested)
+	hud.undo_branch_requested.connect(_undo_branch_hide)
 	hud.show_all_requested.connect(_on_show_all_requested)
 	hud.undo_box_requested.connect(_undo_box_hide)
 	hud.preset_save_requested.connect(_on_preset_save)
@@ -685,6 +690,7 @@ func _apply_context_opacity() -> void:
 
 func _on_part_visibility_requested(id: String) -> void:
 	_clear_box_undo()
+	_clear_branch_undo()
 	var part: Dictionary = model.by_id.get(id, {})
 	if part.is_empty():
 		return
@@ -703,8 +709,64 @@ func _on_part_visibility_requested(id: String) -> void:
 	_update_subtitle()
 
 
+# Branch hides use explicitly mapped conceptual relationships, not geometry.
+# Undo remembers only newly hidden IDs, so pre-existing hides stay hidden.
+func _on_hide_branch_requested(id: String) -> void:
+	var part: Dictionary = model.by_id.get(id, {})
+	if part.is_empty():
+		return
+	var descendants: Array = vessel_branches.descendants(part, model.by_id)
+	if descendants.is_empty():
+		return
+	var candidates: Array = [id]
+	candidates.append_array(descendants)
+	var newly_hidden: Array = []
+	for candidate in candidates:
+		if not bool(model.by_id[candidate].get("hidden", false)):
+			newly_hidden.append(candidate)
+	if newly_hidden.is_empty():
+		return
+	_clear_box_undo()
+	_clear_branch_undo()
+	_last_branch_ids = newly_hidden
+	for candidate in newly_hidden:
+		model.set_part_hidden(candidate, true)
+	hud.set_branch_undo_available(true)
+	selected_part = part
+	hover = {}
+	model.highlight({})
+	if not _fly.is_empty():
+		_fly = {}
+		cam.enabled = true
+		cam.sync_angles()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	hud.show_part(_card(part))
+	_update_subtitle()
+
+
+func _clear_branch_undo() -> void:
+	_last_branch_ids.clear()
+	if hud != null and hud.undo_branch_button != null:
+		hud.set_branch_undo_available(false)
+
+
+func _undo_branch_hide() -> void:
+	if _last_branch_ids.is_empty():
+		return
+	for id in _last_branch_ids:
+		model.set_part_hidden(id, false)
+	_clear_branch_undo()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	_update_subtitle()
+
+
 func _on_show_all_requested() -> void:
 	_clear_box_undo()
+	_clear_branch_undo()
 	model.show_all_parts()
 	_has_pick_ray = false
 	hud.populate(model.parts_matching(hud.search_box.text))
@@ -739,6 +801,7 @@ func _on_preset_load(name: String) -> void:
 		hud.set_preset_message(result.error)
 		return
 	_clear_box_undo()
+	_clear_branch_undo()
 	model.show_all_parts()
 	var missing := 0
 	for id in result.state.hidden:
@@ -818,6 +881,13 @@ func _card(part: Dictionary) -> Dictionary:
 	var copy := part.duplicate()
 	copy["tris"] = model.tris_of(part)
 	copy["opacity_factor"] = model.part_opacity(String(part["id"]))
+	var descendants: Array = vessel_branches.descendants(part, model.by_id)
+	copy["branch_count"] = descendants.size()
+	var hide_count := 0 if bool(part.get("hidden", false)) else 1
+	for id in descendants:
+		if not bool(model.by_id[id].get("hidden", false)):
+			hide_count += 1
+	copy["branch_hide_count"] = hide_count
 	return copy
 
 
@@ -1301,6 +1371,7 @@ func _end_box_drag(apply: bool) -> void:
 	if ids.is_empty():
 		_box_notice("No structures in box")
 		return
+	_clear_branch_undo()
 	_last_box_ids = ids
 	for id in ids:
 		model.set_part_hidden(id, true)

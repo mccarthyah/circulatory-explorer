@@ -14,6 +14,8 @@ signal context_toggled(on: bool)
 signal labels_toggled(on: bool)
 signal extended_toggled(on: bool)
 signal part_visibility_requested(id: String)
+signal hide_branch_requested(id: String)
+signal undo_branch_requested()
 signal show_all_requested()
 signal undo_box_requested()
 signal preset_save_requested(name: String, overwrite: bool)
@@ -58,6 +60,10 @@ var meta_label: Label
 var lineage_label: Label
 var fly_button: Button
 var visibility_button: Button
+var branch_button: Button
+var branch_note: Label
+var undo_branch_detail_button: Button
+var undo_branch_button: Button
 var part_opacity_slider: HSlider
 var part_opacity_label: Label
 var z_organs_check: CheckBox
@@ -510,6 +516,11 @@ func _build_left_panel() -> void:
 	show_all_button.add_theme_font_size_override("font_size", 12)
 	show_all_button.pressed.connect(func() -> void: show_all_requested.emit())
 	col.add_child(show_all_button)
+	undo_branch_button = Button.new()
+	undo_branch_button.text = "Undo last branch hide"
+	undo_branch_button.disabled = true
+	undo_branch_button.pressed.connect(func() -> void: undo_branch_requested.emit())
+	col.add_child(undo_branch_button)
 	undo_box_button = Button.new()
 	undo_box_button.text = "Undo last box hide   Ctrl+Z"
 	undo_box_button.disabled = true
@@ -706,6 +717,21 @@ func _build_info_panel() -> void:
 		if _current_id != "":
 			part_visibility_requested.emit(_current_id))
 	col.add_child(visibility_button)
+	branch_button = Button.new()
+	branch_button.text = "Hide mapped branch"
+	branch_button.tooltip_text = "Hides the selected vessel and only mapped downstream structures in this view, including unloaded extras. The map is incomplete."
+	branch_button.pressed.connect(func() -> void:
+		if not _current_id.is_empty():
+			hide_branch_requested.emit(_current_id))
+	col.add_child(branch_button)
+	branch_note = _label("", 11, DIM)
+	branch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(branch_note)
+	undo_branch_detail_button = Button.new()
+	undo_branch_detail_button.text = "Undo last branch hide"
+	undo_branch_detail_button.disabled = true
+	undo_branch_detail_button.pressed.connect(func() -> void: undo_branch_requested.emit())
+	col.add_child(undo_branch_detail_button)
 	part_opacity_label = _label("Structure opacity: 100%", 12, TEXT)
 	col.add_child(part_opacity_label)
 	part_opacity_slider = MOBILE_SLIDER.new() if mobile else HSlider.new()
@@ -927,6 +953,14 @@ func show_part(part: Dictionary) -> void:
 	part_opacity_slider.set_value_no_signal(factor)
 	part_opacity_label.text = "Structure opacity: %d%%" % roundi(factor * 100.0)
 	visibility_button.text = "Show this structure" if bool(part.get("hidden", false)) else "Hide this structure"
+	var is_vessel := String(part.get("group", "")) in ["artery", "vein"]
+	var mapped_count := int(part.get("branch_count", 0))
+	var hide_count := int(part.get("branch_hide_count", 0))
+	branch_button.visible = is_vessel
+	branch_note.visible = is_vessel
+	branch_button.disabled = mapped_count == 0 or hide_count == 0
+	branch_button.text = "Hide mapped branch (%d)" % hide_count
+	branch_note.text = ("%d mapped downstream structures here. Map is incomplete; includes unloaded extras." % mapped_count) if mapped_count > 0 else "No mapped downstream structures in this view. Map is incomplete."
 	show_info(true)
 	name_label.text = String(part["name"])
 	var colour := ACCENT_A
@@ -1092,3 +1126,8 @@ func set_box_drag(active: bool, box: Rect2 = Rect2()) -> void:
 
 func set_box_notice(text: String) -> void:
 	box_notice.text = text
+
+
+func set_branch_undo_available(on: bool) -> void:
+	undo_branch_button.disabled = not on
+	undo_branch_detail_button.disabled = not on

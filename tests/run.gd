@@ -196,6 +196,7 @@ func _run() -> void:
 	main._on_extended_toggled(false)
 	main._go_free(true)
 
+	_test_branch_hide(main)
 	_test_visibility_presets(main)
 	_test_hide_shortcut(main)
 	_test_mouse_capture(main)
@@ -427,6 +428,42 @@ func _test_visibility_presets(main) -> void:
 	check(FileAccess.get_file_as_string(save_path) == "not valid json", "malformed file retained")
 	DirAccess.remove_absolute(save_path)
 	main.model.show_all_parts()
+
+
+func _test_branch_hide(main) -> void:
+	main._on_show_all_requested()
+	main._on_extended_toggled(false)
+	var root_id := "FJ3479" # left subclavian artery
+	var descendants: Array = main.vessel_branches.descendants(main.model.by_id[root_id], main.model.by_id)
+	check(descendants.has("FJ2216") and descendants.has("FJ2219") and descendants.has("FJ2242") and descendants.has("FJ2258"), "left arm mapped through axillary and brachial to radial and ulnar")
+	check(not descendants.has("FJ2268") and not descendants.has("FJ3486"), "branch excludes opposite arm and veins")
+	check(main.vessel_branches.descendants(main.model.by_id["FJ3228"], main.model.by_id).is_empty(), "non-vessel has no branches")
+	main.model.set_part_hidden("FJ2242", true) # already hidden, must remain so on undo
+	main._on_part_picked(root_id)
+	check(not main.hud.branch_button.disabled and main.hud.branch_note.text.contains("incomplete"), "branch action previews partial mapping")
+	main.hud.branch_button.pressed.emit()
+	check(main.model.by_id[root_id].hidden and main.model.by_id["FJ2216"].hidden and main.model.by_id["FJ2258"].hidden, "branch action hides selected and mapped vessels")
+	check(main.model.by_id["FJ2261"].hidden and not main.model.is_extended_visible(), "branch action hides unloaded mapped extras without loading layer")
+	check(not main.model.by_id["FJ2268"].hidden and not main.model.by_id["FJ3486"].hidden, "branch hide leaves other vessels alone")
+	check(not main.hud.undo_branch_button.disabled and not main.hud.undo_branch_detail_button.disabled, "branch undo available in both panels")
+	main.model.reload(1)
+	check(main.model.by_id["FJ2216"].hidden, "branch hide survives quality reload")
+	main.hud.undo_branch_detail_button.pressed.emit()
+	check(not main.model.by_id[root_id].hidden and not main.model.by_id["FJ2216"].hidden and not main.model.by_id["FJ2261"].hidden, "undo restores only newly hidden vessels")
+	check(main.model.by_id["FJ2242"].hidden and not main.model.is_extended_visible(), "undo keeps prior hide and does not turn on extra layer")
+	check(main.hud.undo_branch_button.disabled, "branch undo clears after use")
+	main._on_show_all_requested()
+	var pulmonary: Array = main.vessel_branches.descendants(main.model.by_id["FJ2966"], main.model.by_id)
+	check(pulmonary.has("FJ2924") and pulmonary.has("FJ3019") and not pulmonary.has("FJ3413"), "pulmonary branch stays in pulmonary arteries")
+	var coronary: Array = main.vessel_branches.descendants(main.model.by_id["FJ2737"], main.model.by_id)
+	check(coronary.has("FJ2631") and coronary.has("FJ2649") and coronary.has("FJ2633") and not coronary.has("FJ2723"), "left coronary descendants exclude right coronary")
+	var veins: Array = main.vessel_branches.descendants(main.model.by_id["FJ3645"], main.model.by_id)
+	check(veins.has("FJ3482") and veins.has("FJ3486") and veins.has("FJ2217") and not veins.has("FJ3479"), "vein mapping follows distal tributaries, not arteries")
+	main._on_hide_branch_requested(root_id)
+	main._on_part_visibility_requested("FJ2268")
+	check(main.hud.undo_branch_button.disabled, "individual visibility change invalidates old branch undo")
+	main._on_show_all_requested()
+	main.model.reload(0)
 
 
 func _test_hide_shortcut(main) -> void:

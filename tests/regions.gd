@@ -65,6 +65,12 @@ func _run() -> void:
 				for id in ["FJ3479", "FJ3579", "FJ3486", "FJ3587", "FJ2216", "FJ2268", "FJ2217", "FJ2269"]:
 					check(main.model.by_id.has(id) and main.model.by_id[id].node != null and main.model.by_id[id].node.is_visible_in_tree() and not main.model.by_id[id].get("extended", false), "torso shoulder vessel visible without extras " + id)
 				check(main.model.parts_matching("axillary").size() == 4, "torso search finds both axillary arteries and veins")
+				var regional_branch: Array = main.vessel_branches.descendants(main.model.by_id["FJ3479"], main.model.by_id)
+				check(regional_branch.has("FJ2216") and not regional_branch.has("FJ2219"), "regional branch contains only structures in this view")
+				main._on_hide_branch_requested("FJ3479")
+				check(main.model.by_id["FJ3479"].hidden and main.model.by_id["FJ2216"].hidden, "regional branch hide works")
+				main._undo_branch_hide()
+				check(not main.model.by_id["FJ3479"].hidden and not main.model.by_id["FJ2216"].hidden, "regional branch undo works")
 			check(main.hud.mode_buttons["tour"].disabled and main.hud.mode_buttons["interior"].disabled, "full-body routes disabled " + choice)
 			check(not main.hud.context_check.disabled and not main.hud.z_organs_check.disabled and not main.hud.hra_heart_check.disabled, "optional anatomy controls enabled " + choice)
 			if choice == "torso":

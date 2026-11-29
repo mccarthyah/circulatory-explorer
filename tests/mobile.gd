@@ -178,6 +178,20 @@ func _run() -> void:
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
+	var branch_taps := [0]
+	hud.hide_branch_requested.connect(func(_id: String) -> void: branch_taps[0] += 1)
+	hud.show_part({"id": "vessel", "name": "Artery", "fma": "FMA1", "group": "artery", "branch_count": 2, "branch_hide_count": 3})
+	await process_frame
+	await process_frame
+	hud.mobile_info_scroll.ensure_control_visible(hud.branch_button)
+	await process_frame
+	await process_frame
+	start = screen_point(hud.branch_button, hud.branch_button.size * 0.5)
+	send_touch(start, true)
+	await process_frame
+	send_touch(start, false)
+	await process_frame
+	check(branch_taps[0] == 1 and hud.branch_note.text.contains("incomplete"), "mobile branch action is tappable and notes incomplete mapping")
 	hud.show_part({"id": "test", "name": "Structure", "fma": "FMA123", "group": "vein", "lineage": ["Anatomy", "Long anatomical name ".repeat(80)]})
 	await process_frame
 	await process_frame

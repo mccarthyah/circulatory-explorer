@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run from an isolated exported PCK, never the source checkout.
 const MODEL := preload("res://scripts/anatomy_model.gd")
+const BRANCHES := preload("res://scripts/vessel_branches.gd")
 var failures := 0
 
 func check(ok: bool, message: String) -> void:
@@ -27,6 +28,9 @@ func _run() -> void:
 			check(model.set_context_visible(true), "exported body context loads")
 			for id in ["FJ3228", "FJ3334", "FJ3239", "FJ3333"]:
 				check(model.by_id.has(id) and model.by_id[id].node != null and model.by_id[id].node.is_visible_in_tree(), "exported rib or cartilage visible " + id)
+		var branches = BRANCHES.new()
+		var arm: Array = branches.descendants(model.by_id["FJ3479"], model.by_id)
+		check(arm.has("FJ2216") and arm.has("FJ2242") and not arm.has("FJ2268"), "exported branch map resolves correct vessels")
 		check(model.set_extended_visible(true), "additional vessels load")
 		check(model.set_z_organs_visible(true), "comparison organs load")
 		check(model.set_hra_heart_visible(true), "comparison heart loads")

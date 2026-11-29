@@ -163,7 +163,29 @@ memory and GPU resources. Hiding it removes it from view and picking, but keeps
 the loaded meshes in memory until the model is reloaded.
 
 To hide an individual structure, inspect it using search or the crosshair, then
-click **Hide this structure** in the inspecting card. Hidden structures are
+click **Hide this structure** in the inspecting card. For a vessel with mapped
+descendants, **Hide mapped branch** also hides that vessel and its mapped
+downstream structures in the current view. The number on the button is the
+number of structures that will newly be hidden, including mapped extra vessels
+that have not been loaded yet. **Undo last branch hide** restores only the
+structures hidden by that action; it leaves earlier hides and layer settings
+unchanged. On mobile, undo is available in the structure details and Controls.
+
+This is a partial, manually curated map: 181 named artery/vein concepts covering
+major systemic, coronary, pulmonary and limb paths, not every vessel in the
+catalogue. The details panel reports when no downstream structures are mapped
+in the current view. Unmapped branches remain visible; the action does not
+infer connections from geometry or hide every anatomically connected vessel.
+Some edges skip intermediate vessels; fragments sharing a mapped descendant
+concept are hidden together, while the selected root is hidden individually.
+The relationships represent common anatomy, not a subject-specific or clinical
+blood-flow model. For veins, “downstream” here means farther from the heart
+(opposite to blood flow). In a focused view, only structures available in that
+view are affected. A later individual, box, saved-preset or restore-all visibility
+change invalidates the last branch undo. Details and references for the map are
+in `data/vessel_branches.json`.
+
+ Hidden structures are
 marked in search and can be selected there and shown again; **Restore hidden
 structures** restores all individually hidden parts. Hidden choices survive
 quality changes within a view but reset when you return to the main menu.
