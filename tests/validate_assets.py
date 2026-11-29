@@ -15,6 +15,22 @@ assert len(by_id) == len(parts), "duplicate catalogue ID"
 manifest_ids = {p["id"] for p in manifest["parts"]}
 assert len(manifest_ids) == len(manifest["parts"]), "duplicate supplemental ID"
 assert manifest_ids == {p["id"] for p in parts if p.get("supplemental")}, "supplemental manifest differs from catalogue"
+thoracic = json.loads((ROOT / "pipeline" / "thoracic_context.json").read_text())["parts"]
+thoracic_ids = {p["id"] for p in thoracic}
+assert len(thoracic_ids) == len(thoracic) == 38
+assert thoracic_ids == {p["id"] for p in parts if p.get("thoracic_context")}
+ordinals = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
+expected_names = {f"{side} {ordinal} rib" for side in ("Left", "Right") for ordinal in ordinals}
+expected_names |= {f"{side} {ordinal} costal cartilage" for side in ("Left", "Right") for ordinal in ordinals[:7]}
+assert {p["name"] for p in thoracic} == expected_names
+for entry in thoracic:
+    actual = by_id[entry["id"]]
+    assert actual["name"] == entry["name"] and actual["fma"] == entry["fma"]
+    assert actual["group"] == actual["material"] == "context" and not actual["lineage"]
+    assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+    assert (actual["centre"][0] < 0) == actual["name"].startswith("Left"), entry["name"]
+print("PASS: 24 ribs and 14 costal cartilages in catalogue")
+
 SHOULDER = {
     "FJ3479": ("Left subclavian artery", "artery"),
     "FJ3579": ("Right subclavian artery", "artery"),

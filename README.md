@@ -56,8 +56,10 @@ anatomical dissections: vessels crossing a boundary are cut open and may appear
 in both adjoining views. Torso normally uses a shoulder-width crop and excludes
 arm vessels, but retains the complete left and right subclavian and axillary
 arteries and veins. It can still trim peripheral chest branches. In these
-focused views, search and picking are limited to the selected region; body
-guided tour and interior voyage are available in **All anatomy** only.
+focused views, circulatory search and picking are limited to the selected region.
+Enable **Show body / bones / organs** to load the full-body context, including
+ribs and costal cartilage; this optional context is not clipped to the region.
+The guided tour and interior voyage are available in **All anatomy** only.
 
 ## Low-end GPUs and virtual machines
 
@@ -174,8 +176,9 @@ opacity.
   This includes the coronary sinus, pulmonary trunk and ventricular wall.
   The default visible 644 circulatory parts use 154,164 triangles at
   Performance; the 400-part optional layer adds 207,543 more at Performance.
-- **51 ghost context meshes** (skin, gut, kidneys, trachea, brainstem, bones…)
-  — 159,510 / 82,872 / 31,866 triangles for the same three levels, drawn at
+- **89 ghost context meshes** (including 24 ribs, 14 costal cartilages,
+  skin, gut, kidneys, trachea, brainstem and other bones)
+  — 277,657 / 140,131 / 55,852 triangles for the same three levels, drawn at
   5–35 % opacity so you can tell where you are. Toggle with `B`.
 - Colour is semantic: arteries red, veins blue, myocardium/atrial wall warm red,
   valve leaflets ivory, chamber casts dark crimson (the whole set is

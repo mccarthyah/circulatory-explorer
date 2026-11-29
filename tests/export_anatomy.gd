@@ -21,7 +21,12 @@ func _run() -> void:
 	var loaded: bool = model.load_anatomy(0, "all")
 	check(loaded, "full anatomy loads from exported pack")
 	if loaded:
-		check(model.parts.size() == 1095 and model.by_id["FJ2655"].node != null, "catalogue and coronary sinus load")
+		check(model.parts.size() == 1133 and model.by_id["FJ2655"].node != null, "catalogue and coronary sinus load")
+		for level in [0, 1, 2]:
+			check(model.reload(level), "exported anatomy LOD loads")
+			check(model.set_context_visible(true), "exported body context loads")
+			for id in ["FJ3228", "FJ3334", "FJ3239", "FJ3333"]:
+				check(model.by_id.has(id) and model.by_id[id].node != null and model.by_id[id].node.is_visible_in_tree(), "exported rib or cartilage visible " + id)
 		check(model.set_extended_visible(true), "additional vessels load")
 		check(model.set_z_organs_visible(true), "comparison organs load")
 		check(model.set_hra_heart_visible(true), "comparison heart loads")
@@ -35,6 +40,7 @@ func _run() -> void:
 			check(model.set_extended_visible(true), "regional vessels load: " + region)
 			check(model.set_context_visible(true) and model.is_context_visible(), "regional body context loads: " + region)
 			check(model.parts_matching("stomach").size() > 0, "regional context organs available: " + region)
+			check(model.by_id.has("FJ3228") and model.by_id["FJ3228"].node.is_visible_in_tree(), "regional ribs available: " + region)
 			check(model.set_z_organs_visible(true) and model.z_organs_root.visible, "regional comparison organs load: " + region)
 			check(model.set_hra_heart_visible(true) and model.hra_heart_root.visible, "regional comparison heart loads: " + region)
 		model.free()

@@ -72,6 +72,9 @@ func _run() -> void:
 				main.hud.context_check.button_pressed = true
 				check(main.model.is_context_visible(), "regional body context loads")
 				check(main.model.parts_matching("stomach").size() > 0, "regional context organs are searchable")
+				check(main.model.parts_matching("first rib").size() == 2, "regional ribs are searchable")
+				for id in ["FJ3228", "FJ3334", "FJ3239", "FJ3333"]:
+					check(main.model.by_id.has(id) and main.model.by_id[id].node.is_visible_in_tree(), "regional rib or cartilage visible " + id)
 				check(main.model.bounds == region_bounds, "context does not change regional view bounds")
 				main.hud.z_organs_check.button_pressed = true
 				main.hud.hra_heart_check.button_pressed = true
@@ -79,6 +82,7 @@ func _run() -> void:
 				check(main.model.hra_heart_root != null and main.model.hra_heart_root.visible, "regional comparison heart loads")
 				main.apply_quality("balanced", true)
 				check(main.model.is_context_visible() and main.hud.context_check.button_pressed, "regional context survives graphics change")
+				check(main.model.by_id["FJ3228"].node.is_visible_in_tree(), "regional ribs survive graphics change")
 				check(main.model.z_organs_root != null and main.model.z_organs_root.visible and main.model.hra_heart_root != null and main.model.hra_heart_root.visible, "regional comparisons survive graphics change")
 				main.apply_quality("performance", true)
 				main.hud.context_check.button_pressed = false
@@ -124,7 +128,7 @@ func _run() -> void:
 			if choice == "heart": check(main.model.by_id.has("FJ2655") and not main.model.by_id.has("FJ2143"), "heart includes coronary sinus, excludes femoral artery")
 			if choice == "lower": check(main.model.by_id.has("FJ2143") and not main.model.by_id.has("FJ2655"), "lower includes femoral artery, excludes coronary sinus")
 		else:
-			check(main.model.parts.size() == 1095 and main.model.context_root != null, "all loads original full model")
+			check(main.model.parts.size() == 1133 and main.model.context_root != null, "all loads original full model")
 		main._return_to_menu()
 		for i in 10:
 			await process_frame

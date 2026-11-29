@@ -45,7 +45,7 @@ func _run() -> void:
 	check(is_equal_approx(root.scaling_3d_scale, 0.5), "startup ignores saved render scale")
 	check(not main.hud.quality_option.disabled and not main.hud.scale_option.disabled, "graphics selectors are enabled")
 	check(not main.hud.graphics_lock_label.visible, "graphics lock is not shown")
-	check(main.model.parts.size() == 1095, "expanded catalogue size")
+	check(main.model.parts.size() == 1133, "expanded catalogue size")
 	check(not main.model.is_extended_visible() and main.model.extended_root == null, "extra layer starts unloaded")
 	for id in ["FJ3479", "FJ3579", "FJ3486", "FJ3587", "FJ2216", "FJ2268", "FJ2217", "FJ2269"]:
 		check(main.model.by_id.has(id) and main.model.by_id[id].node != null and main.model.by_id[id].node.is_visible_in_tree() and not main.model.by_id[id].get("extended", false), "major shoulder vessel visible by default " + id)
@@ -126,6 +126,13 @@ func _run() -> void:
 	main.model.set_bucket_opacity("arteries", 1.0)
 	main.apply_quality("performance", true)
 	check(main.model.parts_matching("stomach").size() > 0, "context organs are searchable")
+	check(main.model.parts_matching("first rib").size() == 2, "both first ribs searchable")
+	main._on_part_picked("FJ3228")
+	check(main.model.is_context_visible() and main.model.by_id["FJ3228"].node.is_visible_in_tree(), "selecting rib enables body context")
+	main.model.set_part_hidden("FJ3228", true)
+	check(not main.model.by_id["FJ3228"].node.visible, "rib can be hidden individually")
+	main.model.set_part_hidden("FJ3228", false)
+	check(main.model.by_id["FJ3228"].node.visible, "rib can be restored individually")
 	main._on_part_picked("FJ2564")
 	check(main.model.is_context_visible() and main.hud.context_check.button_pressed, "searching organ enables context")
 	main.hud.sliders["context"].value = 0.0
