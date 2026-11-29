@@ -185,7 +185,7 @@ view are affected. A later individual, box, saved-preset or restore-all visibili
 change invalidates the last branch undo. Details and references for the map are
 in `data/vessel_branches.json`.
 
- Hidden structures are
+Hidden structures are
 marked in search and can be selected there and shown again; **Restore hidden
 structures** restores all individually hidden parts. Hidden choices survive
 quality changes within a view but reset when you return to the main menu.
