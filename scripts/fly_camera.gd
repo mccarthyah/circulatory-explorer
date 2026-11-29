@@ -36,6 +36,9 @@ var _touch_multi := false
 var _yaw := 0.0
 var _pitch := 0.0
 var _velocity := Vector3.ZERO
+# Touch gestures orbit this point; desktop mouse and controller remain fly-look.
+var orbit_target := Vector3.ZERO
+var _orbit_distance := 40.0
 
 
 func _ready() -> void:
@@ -49,6 +52,22 @@ func aim_from(pos: Vector3, target: Vector3) -> void:
 	_yaw = rotation.y
 	_pitch = rotation.x
 	_velocity = Vector3.ZERO
+	orbit_target = target
+	_orbit_distance = maxf(pos.distance_to(target), 0.25)
+
+
+func set_orbit_target(target: Vector3) -> void:
+	if global_position.distance_to(target) < 0.25:
+		return
+	orbit_target = target
+	_orbit_distance = global_position.distance_to(target)
+	look_at(target, Vector3.UP)
+	sync_angles()
+
+
+func reset_orbit_from_view(target: Vector3) -> void:
+	_orbit_distance = maxf(global_position.distance_to(target), 0.25)
+	orbit_target = global_position - global_basis.z * _orbit_distance
 
 
 func sync_angles() -> void:
@@ -106,18 +125,23 @@ func _input(event: InputEvent) -> void:
 			var motion := drag.position - previous
 			_yaw -= motion.x * 0.007
 			_pitch = clampf(_pitch - motion.y * 0.007, -1.55, 1.55)
+			rotation = Vector3(_pitch, _yaw, 0.0)
+			global_position = orbit_target + global_basis.z * _orbit_distance
 		elif _touches.size() == 2:
 			var keys := _touches.keys()
 			var other: Vector2 = _touches[keys[1] if keys[0] == drag.index else keys[0]]
 			var old_distance := previous.distance_to(other)
 			var new_distance := drag.position.distance_to(other)
 			if old_distance > 5.0 and new_distance > 5.0:
-				# Pinch outward moves forward; inward moves back. The logarithm
-				# makes the gesture depend on scale ratio rather than resolution.
-				var zoom := clampf(log(new_distance / old_distance), -0.3, 0.3)
-				global_position += -global_basis.z * (zoom * base_speed * 2.0)
-			var pan := (drag.position - previous) * 0.5 * base_speed * 0.004
-			global_position += -global_basis.x * pan.x + global_basis.y * pan.y
+				# Zoom towards the orbit target without crossing it or flipping axes.
+				var zoom := clampf(new_distance / old_distance, 0.74, 1.35)
+				_orbit_distance = clampf(_orbit_distance / zoom, 0.25, 1800.0)
+				global_position = orbit_target + global_basis.z * _orbit_distance
+			# Scale panning to the view depth and move the pivot with the camera.
+			var pan := (drag.position - previous) * 0.5 * _orbit_distance * 0.004
+			var offset := -global_basis.x * pan.x + global_basis.y * pan.y
+			global_position += offset
+			orbit_target += offset
 
 
 func _unhandled_input(event: InputEvent) -> void:

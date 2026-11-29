@@ -57,7 +57,7 @@ in both adjoining views. Torso normally uses a shoulder-width crop and excludes
 arm vessels, but retains the complete left and right subclavian and axillary
 arteries and veins. It can still trim peripheral chest branches. In these
 focused views, search and picking are limited to the selected region; body
-context, guided tour and interior voyage are available in **All anatomy** only.
+guided tour and interior voyage are available in **All anatomy** only.
 
 ## Low-end GPUs and virtual machines
 
@@ -120,7 +120,7 @@ hidden structures**. An unavailable structure ID is skipped and reported.
 
 ### iPhone and iPad
 
-In Explore, drag with one finger to look around, pinch apart/together to move
+In Explore, drag with one finger to orbit the current focus, pinch apart/together to move
 closer/farther, and drag with two fingers to pan. Tap a structure to inspect it.
 Use **Controls** for search, visibility, graphics and **Reset view**. Tour and
 Inside have on-screen pause and station controls. Controls and text use a mobile
@@ -285,7 +285,7 @@ standalone model files. This is not a blanket license for the application code.
 
 ### Comparing organs
 
-In **All anatomy**, enable **Show Z-Anatomy organs** and/or **Show HRA male heart**
+In any view, enable **Show Z-Anatomy organs** and/or **Show HRA male heart**
 to overlay separate, optional comparison layers on BodyParts3D. They are loaded
 only on demand. The Z-Anatomy-derived layer contains 17 organs and
 includes three BodyParts3D-derived organs, as detailed in the credits. The HRA
@@ -300,7 +300,7 @@ the layer setting); setting it to zero also makes it unpickable until selected
 again through search. Layer and structure opacity can be adjusted independently.
 Opacity settings last for the current session and survive graphics detail
 changes; visibility saves record hidden structures, not opacity or layer toggles.
-The comparison layer and body context are unavailable in focused regional views.
+In focused views, the full-body context and comparison layers load on demand; they are not clipped to the selected region and can be slower.
 
 ## iOS / TestFlight
 

@@ -363,6 +363,8 @@ func _go_free(first := false) -> void:
 		_cam_up = Vector3.UP
 	else:
 		cam.sync_angles()
+		if MOBILE_UI.enabled():
+			cam.reset_orbit_from_view(_look_point)
 	_intro_done = true
 
 
@@ -514,8 +516,8 @@ func apply_quality(q: String, reload_meshes := true) -> void:
 			model.highlight({})
 			hud.clear_part()
 			model.reload(_effective_detail())
-		var ghost: bool = region == "all" and bool(preset["ghost"])
-		model.set_context_visible(ghost)
+		# Keep the user's explicit layer choice when changing graphics quality.
+		var ghost: bool = model.is_context_visible()
 		hud.context_check.set_pressed_no_signal(ghost)
 		_context_was_on = ghost
 		if ghost:
@@ -584,15 +586,16 @@ func _on_opacity(bucket: String, value: float) -> void:
 		"context":
 			model.set_bucket_opacity("context", value)
 			if value > 0.0 and not model.is_context_visible():
-				model.set_context_visible(true)
-				hud.context_check.set_pressed_no_signal(true)
-				_context_was_on = true
+				_on_context_toggled(true)
 	model.highlight(hover if not hover.is_empty() else selected_part)
 
 
 func _on_z_organs_toggled(on: bool) -> void:
 	var success: bool = model.set_z_organs_visible(on)
 	hud.z_organs_check.set_pressed_no_signal(success and on)
+	if not success:
+		hud.set_subtitle("Could not load comparison organs")
+		return
 	_has_pick_ray = false
 	if not on:
 		if String(hover.get("material", "")) == "z_organs":
@@ -613,6 +616,9 @@ func _on_z_organs_toggled(on: bool) -> void:
 func _on_hra_heart_toggled(on: bool) -> void:
 	var success: bool = model.set_hra_heart_visible(on)
 	hud.hra_heart_check.set_pressed_no_signal(success and on)
+	if not success:
+		hud.set_subtitle("Could not load comparison heart")
+		return
 	_has_pick_ray = false
 	if not on:
 		if String(hover.get("material", "")) == "hra_heart":
@@ -637,11 +643,13 @@ func _on_part_opacity(id: String, value: float) -> void:
 
 
 func _on_context_toggled(on: bool) -> void:
-	if region != "all":
-		hud.context_check.set_pressed_no_signal(false)
+	var success: bool = model.set_context_visible(on)
+	hud.context_check.set_pressed_no_signal(success and on)
+	_context_was_on = success and on
+	if not success:
+		hud.set_subtitle("Could not load body context")
 		return
-	model.set_context_visible(on)
-	_context_was_on = on
+	hud.populate(model.parts_matching(hud.search_box.text))
 	_update_subtitle()
 	if on:
 		_apply_context_opacity()
@@ -1041,6 +1049,8 @@ func _update_fly(delta: float) -> void:
 		else:
 			cam.enabled = true
 			cam.sync_angles()
+			if MOBILE_UI.enabled():
+				cam.set_orbit_target(_look_point)
 
 
 func _update_fade(delta: float) -> void:

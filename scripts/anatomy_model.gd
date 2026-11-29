@@ -89,9 +89,8 @@ func load_anatomy(detail_level: int = 2, selected_region: String = "all") -> boo
 	if meta.is_empty():
 		push_error("parts.json missing")
 		return false
-	if region == "all":
-		_z_organs_catalog = _read_json(DATA_DIR + "comparison_z_organs.json").get("parts", [])
-		_hra_heart_catalog = _read_json(DATA_DIR + "comparison_hra_heart.json").get("parts", [])
+	_z_organs_catalog = _read_json(DATA_DIR + "comparison_z_organs.json").get("parts", [])
+	_hra_heart_catalog = _read_json(DATA_DIR + "comparison_hra_heart.json").get("parts", [])
 	_ensure_materials()
 	return _build(detail_level)
 
@@ -192,7 +191,8 @@ func _build(detail_level: int) -> bool:
 		first = false
 		parts.append(entry)
 		by_id[id] = entry
-	set_context_visible(_context_on)
+	if not set_context_visible(_context_on):
+		return false
 	if _extended_on and not set_extended_visible(true):
 		return false
 	if _z_organs_on and not set_z_organs_visible(true):
@@ -249,8 +249,6 @@ func is_extended_visible() -> bool:
 
 ## Optional comparison layer. Registered approximately, not a clinical overlay.
 func set_z_organs_visible(on: bool) -> bool:
-	if region != "all":
-		return false
 	if on and z_organs_root == null:
 		var loaded := _instance_gltf(DATA_DIR + "comparison_z_organs.glb")
 		if _z_organs_catalog.is_empty() or loaded == null:
@@ -286,8 +284,6 @@ func set_z_organs_visible(on: bool) -> bool:
 
 ## Optional comparison layer. Registered approximately, not a clinical overlay.
 func set_hra_heart_visible(on: bool) -> bool:
-	if region != "all":
-		return false
 	if on and hra_heart_root == null:
 		var loaded := _instance_gltf(DATA_DIR + "comparison_hra_heart.glb")
 		if _hra_heart_catalog.is_empty() or loaded == null:
@@ -548,10 +544,39 @@ func set_mottle(amount: float) -> void:
 			mat.set_shader_parameter("mottle", _mottle)
 
 
-func set_context_visible(on: bool) -> void:
+func set_context_visible(on: bool) -> bool:
+	# Focused views load the full context only when requested. It remains in
+	# world coordinates; the regional vascular meshes are not enlarged.
+	if on and context_root == null:
+		var loaded := _instance_gltf(DATA_DIR + "context%s.glb" % String(DETAIL_SUFFIX.get(detail, "")))
+		if loaded == null:
+			return false
+		var meshes := _collect_meshes(loaded)
+		context_root = loaded
+		add_child(context_root)
+		for source in meta.get("parts", []):
+			if String(source.get("material", "")) != "context":
+				continue
+			var id := String(source["id"])
+			var node: MeshInstance3D = meshes.get(id)
+			if node == null:
+				continue
+			var entry: Dictionary = source.duplicate(true)
+			entry["node"] = node
+			entry["hidden"] = _hidden_ids.has(id)
+			var lo := Vector3(entry["min"][0], entry["min"][1], entry["min"][2])
+			var hi := Vector3(entry["max"][0], entry["max"][1], entry["max"][2])
+			entry["aabb"] = AABB(lo, hi - lo)
+			_prepare_part_node(entry, node)
+			parts.append(entry)
+			by_id[id] = entry
+			if not _by_material.has("context"):
+				_by_material["context"] = []
+			_by_material["context"].append(entry)
 	_context_on = on
 	if context_root:
 		context_root.visible = on
+	return true
 
 
 func is_context_visible() -> bool:

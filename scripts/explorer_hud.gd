@@ -427,7 +427,7 @@ func _build_left_panel() -> void:
 	scroll.add_child(col)
 
 	if mobile:
-		var touch_help := _label("Drag to look · Pinch to zoom · Two fingers to pan · Tap to inspect", 16, TEXT)
+		var touch_help := _label("Drag to orbit · Pinch to zoom · Two fingers to pan · Tap to inspect", 16, TEXT)
 		touch_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(touch_help)
 		var reset_button := Button.new()
@@ -481,7 +481,7 @@ func _build_left_panel() -> void:
 	col.add_child(hra_heart_check)
 
 	context_check = CheckBox.new()
-	context_check.text = "Show BodyParts3D context   B"
+	context_check.text = "Show body / bones / organs" if mobile else "Show body / bones / organs   B"
 	context_check.button_pressed = true
 	context_check.add_theme_font_size_override("font_size", 12)
 	context_check.add_theme_color_override("font_color", TEXT)
@@ -797,7 +797,7 @@ func _build_mobile_hint() -> void:
 	mobile_hint.offset_bottom = -8
 	mobile_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	mobile_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var text := _label("Drag to look  ·  Pinch to zoom  ·  Tap to inspect", 16, TEXT)
+	var text := _label("Drag to orbit  ·  Pinch to zoom  ·  Tap to inspect", 16, TEXT)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -861,14 +861,8 @@ func set_regional_view(regional: bool) -> void:
 	mode_buttons["interior"].disabled = regional
 	mode_buttons["tour"].tooltip_text = "Available in All anatomy" if regional else ""
 	mode_buttons["interior"].tooltip_text = "Available in All anatomy" if regional else ""
-	context_check.disabled = regional
-	context_check.tooltip_text = "Body context is available in All anatomy" if regional else ""
-	sliders["context"].editable = not regional
-	hra_heart_check.disabled = regional
-	sliders["hra_heart"].editable = not regional
-	z_organs_check.disabled = regional
-	sliders["z_organs"].editable = not regional
-	z_organs_check.tooltip_text = "Available in All anatomy; approximate comparison, not clinically aligned."
+	context_check.tooltip_text = "Loads the full BodyParts3D body context, including bones and some organs."
+	z_organs_check.tooltip_text = "Loads comparison organs; approximate alignment, not clinical."
 
 
 func set_graphics_locked(locked: bool) -> void:

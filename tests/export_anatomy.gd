@@ -33,6 +33,10 @@ func _run() -> void:
 		check(loaded and not model.parts.is_empty(), "regional anatomy loads: " + region)
 		if loaded:
 			check(model.set_extended_visible(true), "regional vessels load: " + region)
+			check(model.set_context_visible(true) and model.is_context_visible(), "regional body context loads: " + region)
+			check(model.parts_matching("stomach").size() > 0, "regional context organs available: " + region)
+			check(model.set_z_organs_visible(true) and model.z_organs_root.visible, "regional comparison organs load: " + region)
+			check(model.set_hra_heart_visible(true) and model.hra_heart_root.visible, "regional comparison heart loads: " + region)
 		model.free()
 	if failures == 0:
 		print("PASS: exported pack loads anatomy and comparison layers")

@@ -126,6 +126,21 @@ func _run() -> void:
 	await swipe(start, start - Vector2(0, 100))
 	check(hud.mobile_controls_scroll.scroll_vertical > initial_scroll, "swiping a drawer button scrolls")
 	check(hud.left_panel.visible, "swiping a drawer button does not activate it")
+	hud.set_regional_view(true)
+	for box in [hud.context_check, hud.z_organs_check, hud.hra_heart_check]:
+		check(not box.disabled, "regional optional anatomy checkbox enabled")
+		hud.mobile_controls_scroll.ensure_control_visible(box)
+		await process_frame
+		await process_frame
+		start = screen_point(box, box.size * 0.5)
+		send_touch(start, true)
+		await process_frame
+		send_touch(start, false)
+		await process_frame
+		check(box.button_pressed, "touch tap enables anatomy checkbox")
+		await swipe(start, start - Vector2(0, 55))
+		check(box.button_pressed, "swipe does not toggle anatomy checkbox")
+	hud.set_regional_view(false)
 	for i in 80:
 		hud.list.add_item("Structure %d" % i)
 	hud.mobile_controls_scroll.ensure_control_visible(hud.list)
@@ -193,6 +208,7 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.touch_over_ui = func(p: Vector2) -> bool: return p.x < 50.0
 	cam.touch_tapped.connect(func(_p: Vector2) -> void: taps += 1)
+	cam.aim_from(Vector3(0, 0, 40), Vector3.ZERO)
 	var origin: Vector3 = cam.position
 	touch(cam, 0, Vector2(10, 100), true)
 	drag(cam, 0, Vector2(30, 100))
@@ -204,25 +220,26 @@ func _run() -> void:
 	touch(cam, 0, Vector2(150, 200), true)
 	drag(cam, 0, Vector2(180, 220))
 	touch(cam, 0, Vector2(180, 220), false)
-	check(cam._yaw < 0 and cam._pitch < 0 and taps == 1, "one-finger drag looks without tapping")
-	cam.rotation = Vector3.ZERO
-	cam.position = Vector3.ZERO
+	check(cam._yaw < 0 and cam._pitch < 0 and taps == 1, "one-finger drag orbits without tapping")
+	check(not cam.position.is_equal_approx(origin) and is_equal_approx(cam.position.distance_to(cam.orbit_target), 40.0), "orbit moves camera around the focus at constant distance")
+	check((-cam.global_basis.z).dot((cam.orbit_target - cam.global_position).normalized()) > 0.999, "orbit keeps the focus centered")
+	cam.aim_from(Vector3(0, 0, 40), Vector3.ZERO)
 	touch(cam, 0, Vector2(100, 200), true)
 	touch(cam, 1, Vector2(200, 200), true)
 	drag(cam, 1, Vector2(240, 200))
-	check(cam.position.z < 0.0, "pinch out zooms forward")
+	check(cam.position.z < 40.0 and cam.position.z > 0.0, "pinch out zooms towards focus without crossing")
 	var after_out: float = cam.position.z
 	drag(cam, 1, Vector2(200, 200))
 	check(cam.position.z > after_out, "pinch in zooms backward")
 	touch(cam, 1, Vector2(200, 200), false)
 	touch(cam, 0, Vector2(100, 200), false)
 	check(taps == 1 and cam._touches.is_empty(), "pinch does not select and fingers clear")
-	cam.position = Vector3.ZERO
+	cam.aim_from(Vector3(0, 0, 40), Vector3.ZERO)
 	touch(cam, 0, Vector2(100, 200), true)
 	touch(cam, 1, Vector2(200, 200), true)
 	drag(cam, 0, Vector2(110, 200))
 	drag(cam, 1, Vector2(210, 200))
-	check(cam.position.x < 0.0, "two-finger drag pans")
+	check(cam.position.x < 0.0 and cam.orbit_target.x < 0.0, "two-finger drag pans camera and focus together")
 	touch(cam, 1, Vector2(210, 200), false)
 	touch(cam, 0, Vector2(110, 200), false)
 	touch(cam, 0, Vector2(150, 200), true)

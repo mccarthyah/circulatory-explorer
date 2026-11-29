@@ -66,7 +66,25 @@ func _run() -> void:
 					check(main.model.by_id.has(id) and main.model.by_id[id].node != null and main.model.by_id[id].node.is_visible_in_tree() and not main.model.by_id[id].get("extended", false), "torso shoulder vessel visible without extras " + id)
 				check(main.model.parts_matching("axillary").size() == 4, "torso search finds both axillary arteries and veins")
 			check(main.hud.mode_buttons["tour"].disabled and main.hud.mode_buttons["interior"].disabled, "full-body routes disabled " + choice)
-			check(main.hud.context_check.disabled, "full-body context disabled " + choice)
+			check(not main.hud.context_check.disabled and not main.hud.z_organs_check.disabled and not main.hud.hra_heart_check.disabled, "optional anatomy controls enabled " + choice)
+			if choice == "torso":
+				var region_bounds: AABB = main.model.bounds
+				main.hud.context_check.button_pressed = true
+				check(main.model.is_context_visible(), "regional body context loads")
+				check(main.model.parts_matching("stomach").size() > 0, "regional context organs are searchable")
+				check(main.model.bounds == region_bounds, "context does not change regional view bounds")
+				main.hud.z_organs_check.button_pressed = true
+				main.hud.hra_heart_check.button_pressed = true
+				check(main.model.z_organs_root != null and main.model.z_organs_root.visible, "regional comparison organs load")
+				check(main.model.hra_heart_root != null and main.model.hra_heart_root.visible, "regional comparison heart loads")
+				main.apply_quality("balanced", true)
+				check(main.model.is_context_visible() and main.hud.context_check.button_pressed, "regional context survives graphics change")
+				check(main.model.z_organs_root != null and main.model.z_organs_root.visible and main.model.hra_heart_root != null and main.model.hra_heart_root.visible, "regional comparisons survive graphics change")
+				main.apply_quality("performance", true)
+				main.hud.context_check.button_pressed = false
+				main.hud.z_organs_check.button_pressed = false
+				main.hud.hra_heart_check.button_pressed = false
+				check(not main.model.is_context_visible() and not main.model.z_organs_root.visible and not main.model.hra_heart_root.visible, "regional layers can be disabled")
 			main._on_mode_requested("tour")
 			check(main.mode == "free", "tour shortcut blocked " + choice)
 			var extra := ""
