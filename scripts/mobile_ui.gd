@@ -37,6 +37,27 @@ static func inset_full_rect(control: Control) -> void:
 	control.offset_right = -safe.z
 	control.offset_bottom = -safe.w
 
+static func configure_scroll(scroll: ScrollContainer) -> void:
+	# SHOW_NEVER retains scrolling/clipping while removing the scrollbar.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 8
+	for child in scroll.get_children():
+		_allow_scroll_bubbling(child)
+
+static func _allow_scroll_bubbling(node: Node) -> void:
+	# Nested lists own their swipe gesture rather than scrolling the drawer.
+	if node is ItemList or node is RichTextLabel or node is ScrollContainer:
+		return
+	if node is Control and (node as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+	# Popup menus normally open on press; wait until release so scrolling over
+	# one does not open it accidentally.
+	if node is OptionButton:
+		(node as OptionButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	for child in node.get_children():
+		_allow_scroll_bubbling(child)
+
 static func enlarge_controls(node: Node) -> void:
 	# Explicit per-widget font overrides would otherwise defeat a theme change.
 	if node is Label or node is Button or node is LineEdit or node is ItemList:

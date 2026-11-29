@@ -87,6 +87,7 @@ func _ready() -> void:
 	col.add_child(note)
 	if _mobile:
 		MOBILE_UI.enlarge_controls(self)
+		MOBILE_UI.configure_scroll(_safe_scroll)
 	else:
 		buttons["torso"].grab_focus.call_deferred()
 

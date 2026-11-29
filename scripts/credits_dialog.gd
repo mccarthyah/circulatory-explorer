@@ -4,6 +4,7 @@ extends AcceptDialog
 
 const CREDITS := preload("res://scripts/credits_text.gd")
 const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
+const MOBILE_RICH_TEXT := preload("res://scripts/mobile_rich_text.gd")
 var notice: RichTextLabel
 
 
@@ -13,7 +14,7 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	add_child(col)
-	notice = RichTextLabel.new()
+	notice = MOBILE_RICH_TEXT.new() if MOBILE_UI.enabled() else RichTextLabel.new()
 	notice.text = CREDITS.NOTICE
 	notice.selection_enabled = true
 	notice.scroll_active = true

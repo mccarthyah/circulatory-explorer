@@ -28,8 +28,37 @@ func drag(cam: Camera3D, index: int, pos: Vector2) -> void:
 	ev.position = pos
 	cam._input(ev)
 
+func screen_point(control: Control, local: Vector2) -> Vector2:
+	return control.get_global_transform_with_canvas() * local
+
+func send_touch(pos: Vector2, down: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = 0
+	ev.position = pos
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
+func swipe(from: Vector2, to: Vector2) -> void:
+	send_touch(from, true)
+	await process_frame
+	var previous := from
+	for step in range(1, 5):
+		var next := from.lerp(to, float(step) / 4.0)
+		var ev := InputEventScreenDrag.new()
+		ev.index = 0
+		ev.position = next
+		ev.relative = next - previous
+		Input.parse_input_event(ev)
+		previous = next
+		await process_frame
+	send_touch(to, false)
+	await process_frame
+
 func _run() -> void:
 	check(MOBILE.enabled(), "mobile test override")
+	Input.emulate_touch_from_mouse = true # Makes the headless display report touchscreen support.
+	Input.emulate_mouse_from_touch = true
+	Input.use_accumulated_input = false
 	root.size = Vector2i(390, 844)
 	MOBILE.configure(root)
 	var menu = load("res://scenes/start.tscn").instantiate()
@@ -39,10 +68,29 @@ func _run() -> void:
 	check(menu.buttons.size() == 6, "mobile start choices")
 	check(menu.buttons["torso"].custom_minimum_size.y >= 44, "start buttons are touch-sized")
 	check(menu.buttons["torso"].get_theme_font_size("font_size") >= 16, "start buttons have readable text")
+	check(menu._safe_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "start menu scrollbar hidden")
+	root.size = Vector2i(844, 390)
+	await process_frame
+	await process_frame
+	var start_scroll: int = menu._safe_scroll.scroll_vertical
+	var choice: Button = menu.buttons["torso"]
+	var start := screen_point(choice, choice.size * 0.5)
+	await swipe(start, start - Vector2(0, 110))
+	check(menu._safe_scroll.scroll_vertical > start_scroll, "swiping a start button scrolls the menu")
+	check(not menu._loading, "swiping a start button does not select it")
+	root.size = Vector2i(390, 844)
+	await process_frame
+	await process_frame
 	menu._show_credits()
 	await process_frame
 	check(menu.credits_dialog.visible, "mobile credits open")
 	check(menu.credits_dialog.notice.get_theme_font_size("normal_font_size") >= 16, "mobile credits text size")
+	await process_frame
+	var notice: RichTextLabel = menu.credits_dialog.notice
+	check(notice.get_v_scroll_bar().modulate.a == 0.0, "credits scrollbar hidden")
+	start = screen_point(notice, notice.size * 0.6)
+	await swipe(start, start - Vector2(0, 100))
+	check(notice.get_v_scroll_bar().value > 0, "credits text scrolls by touch")
 	menu.credits_dialog.hide()
 	menu.free()
 	var hud = HUD.new()
@@ -59,16 +107,48 @@ func _run() -> void:
 	hud.mobile_controls_button.pressed.emit()
 	await process_frame
 	check(hud.left_panel.visible and not hud.mobile_hint.visible, "mobile controls open and hide the hint")
+	await process_frame
+	await process_frame
+	check(hud.mobile_controls_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "drawer scrollbar hidden")
+	check(hud.mobile_info_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "details scrollbar hidden")
+	var initial_scroll: int = hud.mobile_controls_scroll.scroll_vertical
+	var reset_button: Button = hud.mobile_controls_scroll.get_child(0).get_child(1)
+	start = screen_point(reset_button, reset_button.size * 0.5)
+	await swipe(start, start - Vector2(0, 100))
+	check(hud.mobile_controls_scroll.scroll_vertical > initial_scroll, "swiping a drawer button scrolls")
+	check(hud.left_panel.visible, "swiping a drawer button does not activate it")
+	for i in 80:
+		hud.list.add_item("Structure %d" % i)
+	hud.mobile_controls_scroll.ensure_control_visible(hud.list)
+	await process_frame
+	await process_frame
+	check(hud.list.get_v_scroll_bar().modulate.a == 0.0, "structure list scrollbar hidden")
+	var picks := [0]
+	hud.list.item_selected.connect(func(_idx: int) -> void: picks[0] += 1)
+	start = screen_point(hud.list, Vector2(hud.list.size.x * 0.5, hud.list.size.y * 0.7))
+	await swipe(start, start - Vector2(0, 80))
+	check(hud.list.get_v_scroll_bar().value > 0, "structure list scrolls by touch")
+	check(picks[0] == 0, "swiping the list does not select a structure")
+	send_touch(start, true)
+	await process_frame
+	send_touch(start, false)
+	await process_frame
+	check(picks[0] == 1, "tapping the list selects a structure")
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
 	root.size = Vector2i(844, 390)
 	await process_frame
 	await process_frame
+	check(hud.mobile_landscape and hud.mobile_header.vertical and hud.mobile_modes.vertical, "landscape controls form a left rail")
+	check(hud.top_bar.get_global_rect().position.x < 20 and hud.top_bar.size.x < hud.root.size.x * 0.4, "landscape toolbar sits at left")
+	check(hud.top_bar.get_global_rect().end.x <= hud.left_panel.get_global_rect().position.x + 1.0, "landscape drawer sits beside controls")
+	check(hud.left_panel.get_global_rect().end.x < hud.root.get_global_rect().end.x - 100, "landscape drawer leaves model visible")
 	check(hud.top_bar.get_global_rect().end.x <= hud.root.get_global_rect().end.x + 1.0, "landscape toolbar fits")
 	check(hud.left_panel.get_global_rect().end.y <= hud.root.get_global_rect().end.y + 1.0, "landscape drawer fits")
 	hud.set_mode("tour")
 	check(hud.caption_panel.visible and hud.mobile_pause_button != null and not hud.mobile_hint.visible, "mobile tour controls available")
+	check(hud.caption_text.get_v_scroll_bar().modulate.a == 0.0, "tour text scrollbar hidden")
 	hud.set_mode("free")
 	var cam = CAMERA.new()
 	root.add_child(cam)

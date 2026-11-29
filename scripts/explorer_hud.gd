@@ -28,6 +28,8 @@ signal station_step(direction: int)
 signal reset_requested()
 
 const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
+const MOBILE_ITEM_LIST := preload("res://scripts/mobile_item_list.gd")
+const MOBILE_RICH_TEXT := preload("res://scripts/mobile_rich_text.gd")
 
 const TEXT := Color(0.94, 0.95, 0.97)
 const DIM := Color(0.63, 0.68, 0.77)
@@ -92,6 +94,12 @@ var mobile := false
 var mobile_controls_button: Button
 var mobile_pause_button: Button
 var mobile_hint: PanelContainer
+var mobile_header: HBoxContainer
+var mobile_modes: HBoxContainer
+var mobile_title: Label
+var mobile_controls_scroll: ScrollContainer
+var mobile_info_scroll: ScrollContainer
+var mobile_landscape := false
 
 
 func _ready() -> void:
@@ -104,6 +112,7 @@ func _ready() -> void:
 	if mobile:
 		_apply_safe_area()
 		get_viewport().size_changed.connect(_apply_safe_area)
+		root.resized.connect(_layout_mobile)
 
 	_build_vignette()
 	_build_top_bar()
@@ -139,13 +148,52 @@ func _ready() -> void:
 	set_vignette(false)
 	if mobile:
 		MOBILE_UI.enlarge_controls(root)
+		MOBILE_UI.configure_scroll(mobile_controls_scroll)
+		MOBILE_UI.configure_scroll(mobile_info_scroll)
 		left_panel.visible = false
+		_layout_mobile()
 		_update_mobile_hint()
 
 
 func _apply_safe_area() -> void:
 	if root != null:
 		MOBILE_UI.inset_full_rect(root)
+
+
+# Rearrange the actual controls, not just their text alignment: the landscape
+# rail stays on the left and the drawer opens beside it, leaving the model visible.
+func _layout_mobile() -> void:
+	if not mobile or mobile_header == null or left_panel == null or info_panel == null or caption_panel == null:
+		return
+	mobile_landscape = root.size.x > root.size.y
+	mobile_header.vertical = mobile_landscape
+	mobile_modes.vertical = mobile_landscape
+	mobile_title.visible = not mobile_landscape
+	if mobile_landscape:
+		top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		top_bar.offset_left = 8
+		top_bar.offset_top = 8
+		top_bar.offset_right = 150
+		for panel in [left_panel, info_panel]:
+			panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+			panel.offset_left = 158
+			panel.offset_right = 488
+			panel.offset_top = 8
+			panel.offset_bottom = -8
+	else:
+		top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		top_bar.offset_left = 8
+		top_bar.offset_right = -8
+		top_bar.offset_top = 8
+		for panel in [left_panel, info_panel]:
+			panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			panel.offset_left = 8
+			panel.offset_right = -8
+			panel.offset_top = 136
+			panel.offset_bottom = -8
+	caption_panel.offset_left = 158 if mobile_landscape else 8
+	if mobile_hint != null:
+		mobile_hint.offset_left = 158 if mobile_landscape else 8
 
 
 # --------------------------------------------------------------------- widgets
@@ -307,6 +355,7 @@ func _build_mobile_top_bar() -> void:
 	col.add_theme_constant_override("separation", 4)
 	top_bar.add_child(col)
 	var row := HBoxContainer.new()
+	mobile_header = row
 	row.add_theme_constant_override("separation", 6)
 	col.add_child(row)
 	var menu_button := Button.new()
@@ -314,6 +363,7 @@ func _build_mobile_top_bar() -> void:
 	menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	row.add_child(menu_button)
 	var title := _label("AnatoVue", 18, TEXT)
+	mobile_title = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -323,6 +373,7 @@ func _build_mobile_top_bar() -> void:
 	mobile_controls_button.pressed.connect(_toggle_mobile_controls)
 	row.add_child(mobile_controls_button)
 	var modes := HBoxContainer.new()
+	mobile_modes = modes
 	modes.add_theme_constant_override("separation", 4)
 	for entry in [["Explore", "free"], ["Tour", "tour"], ["Inside", "interior"]]:
 		var button := _mode_button(entry[0], entry[1])
@@ -365,6 +416,8 @@ func _build_left_panel() -> void:
 	root.add_child(left_panel)
 
 	var scroll := ScrollContainer.new()
+	if mobile:
+		mobile_controls_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_panel.add_child(scroll)
 	var col := VBoxContainer.new()
@@ -396,7 +449,7 @@ func _build_left_panel() -> void:
 	search_box.text_changed.connect(func(t: String) -> void: search_changed.emit(t))
 	col.add_child(search_box)
 
-	list = ItemList.new()
+	list = MOBILE_ITEM_LIST.new() if mobile else ItemList.new()
 	list.custom_minimum_size = Vector2(0, 196)
 	list.add_theme_font_size_override("font_size", 12)
 	if mobile:
@@ -609,6 +662,7 @@ func _build_info_panel() -> void:
 	col.add_theme_constant_override("separation", 7)
 	if mobile:
 		var scroll := ScrollContainer.new()
+		mobile_info_scroll = scroll
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		info_panel.add_child(scroll)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -695,11 +749,11 @@ func _build_caption() -> void:
 	head.add_child(caption_index)
 	col.add_child(head)
 
-	caption_text = RichTextLabel.new()
+	caption_text = MOBILE_RICH_TEXT.new() if mobile else RichTextLabel.new()
 	caption_text.bbcode_enabled = true
-	caption_text.fit_content = true
-	caption_text.scroll_active = false
-	caption_text.custom_minimum_size = Vector2(0, 38)
+	caption_text.fit_content = not mobile
+	caption_text.scroll_active = mobile
+	caption_text.custom_minimum_size = Vector2(0, 72 if mobile else 38)
 	caption_text.add_theme_font_size_override("normal_font_size", 13)
 	caption_text.add_theme_color_override("default_color", Color(0.82, 0.86, 0.92))
 	col.add_child(caption_text)
