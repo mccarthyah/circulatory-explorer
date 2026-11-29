@@ -91,6 +91,7 @@ var panel_visible := true
 var mobile := false
 var mobile_controls_button: Button
 var mobile_pause_button: Button
+var mobile_hint: PanelContainer
 
 
 func _ready() -> void:
@@ -109,6 +110,8 @@ func _ready() -> void:
 	_build_left_panel()
 	_build_info_panel()
 	_build_caption()
+	if mobile:
+		_build_mobile_hint()
 	_build_fade()
 	_build_loading()
 
@@ -340,6 +343,7 @@ func _toggle_mobile_controls() -> void:
 	mobile_controls_button.text = "Close" if left_panel.visible else "Controls"
 	if left_panel.visible:
 		info_panel.visible = false
+	_update_mobile_hint()
 
 
 func _build_left_panel() -> void:
@@ -376,6 +380,7 @@ func _build_left_panel() -> void:
 		reset_button.pressed.connect(func() -> void:
 			left_panel.visible = false
 			mobile_controls_button.text = "Controls"
+			_update_mobile_hint()
 			reset_requested.emit())
 		col.add_child(reset_button)
 		credits_button = Button.new()
@@ -609,7 +614,9 @@ func _build_info_panel() -> void:
 		scroll.add_child(col)
 		var close := Button.new()
 		close.text = "Close details"
-		close.pressed.connect(func() -> void: info_panel.visible = false)
+		close.pressed.connect(func() -> void:
+			info_panel.visible = false
+			_update_mobile_hint())
 		col.add_child(close)
 	else:
 		info_panel.add_child(col)
@@ -725,6 +732,28 @@ func _build_caption() -> void:
 		col.add_child(row)
 
 
+func _build_mobile_hint() -> void:
+	mobile_hint = _panel(0.82)
+	mobile_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mobile_hint.offset_left = 8
+	mobile_hint.offset_right = -8
+	mobile_hint.offset_top = -8
+	mobile_hint.offset_bottom = -8
+	mobile_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	mobile_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := _label("Drag to look  ·  Pinch to zoom  ·  Tap to inspect", 16, TEXT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_hint.add_child(text)
+	root.add_child(mobile_hint)
+
+
+func _update_mobile_hint() -> void:
+	if mobile_hint != null:
+		mobile_hint.visible = _mode == "free" and not left_panel.visible and not info_panel.visible
+
+
 func _request_station(direction: int) -> void:
 	station_step.emit(direction)
 
@@ -757,6 +786,7 @@ func set_mode(mode: String) -> void:
 	crosshair.visible = mode == "free"
 	set_caption_visible(mode != "free")
 	set_vignette(mode == "interior")
+	_update_mobile_hint()
 
 
 func current_mode() -> String:
@@ -835,6 +865,7 @@ func show_info(on: bool) -> void:
 	if mobile and on and left_panel.visible:
 		left_panel.visible = false
 		mobile_controls_button.text = "Controls"
+	_update_mobile_hint()
 
 
 func show_part(part: Dictionary) -> void:

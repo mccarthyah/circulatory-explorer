@@ -50,6 +50,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(hud.mobile and not hud.left_panel.visible, "mobile drawer starts closed")
+	check(hud.mobile_hint.visible, "touch hint visible in free mode")
 	check(hud.mobile_controls_button.custom_minimum_size.y >= 44, "mobile toolbar buttons are touch-sized")
 	check(hud.list.get_theme_font_size("font_size") >= 16, "search results readable")
 	check(hud.mode_buttons.size() == 3, "mobile mode controls exist")
@@ -57,17 +58,17 @@ func _run() -> void:
 	check(hud.top_bar.get_global_rect().end.y <= hud.left_panel.get_global_rect().position.y + 1.0, "portrait controls do not overlap toolbar")
 	hud.mobile_controls_button.pressed.emit()
 	await process_frame
-	check(hud.left_panel.visible, "mobile controls open")
+	check(hud.left_panel.visible and not hud.mobile_hint.visible, "mobile controls open and hide the hint")
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
-	check(not hud.left_panel.visible, "mobile controls close")
+	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
 	root.size = Vector2i(844, 390)
 	await process_frame
 	await process_frame
 	check(hud.top_bar.get_global_rect().end.x <= hud.root.get_global_rect().end.x + 1.0, "landscape toolbar fits")
 	check(hud.left_panel.get_global_rect().end.y <= hud.root.get_global_rect().end.y + 1.0, "landscape drawer fits")
 	hud.set_mode("tour")
-	check(hud.caption_panel.visible and hud.mobile_pause_button != null, "mobile tour controls available")
+	check(hud.caption_panel.visible and hud.mobile_pause_button != null and not hud.mobile_hint.visible, "mobile tour controls available")
 	hud.set_mode("free")
 	var cam = CAMERA.new()
 	root.add_child(cam)

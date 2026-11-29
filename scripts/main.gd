@@ -275,8 +275,8 @@ func _build_labels() -> void:
 		var label := Label3D.new()
 		label.text = String(entry[1])
 		label.set_meta("part_id", String(entry[0]))
-		label.font_size = 40
-		label.pixel_size = 0.032
+		label.font_size = 52 if MOBILE_UI.enabled() else 40
+		label.pixel_size = 0.038 if MOBILE_UI.enabled() else 0.032
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
 		label.shaded = false
@@ -815,7 +815,8 @@ func _card(part: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- touch input
 func _touch_over_ui(point: Vector2) -> bool:
-	return hud.point_over_ui(point) or (credits_dialog != null and credits_dialog.visible) or hud.preset_confirm.visible
+	return hud.point_over_ui(point) or (credits_dialog != null and credits_dialog.visible) or hud.preset_confirm.visible \
+		or hud.quality_option.get_popup().visible or hud.scale_option.get_popup().visible or hud.preset_option.get_popup().visible
 
 
 func _on_touch_tap(point: Vector2) -> void:
@@ -849,6 +850,8 @@ func _on_touch_station(direction: int) -> void:
 	if not _fly.is_empty():
 		_fly = {}
 		path.start(0.0)
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause" if path.playing else "Play"
 	if direction < 0:
 		path.prev_station()
 	else:
