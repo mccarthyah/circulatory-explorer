@@ -140,6 +140,7 @@ func _ready() -> void:
 	if mobile:
 		MOBILE_UI.enlarge_controls(root)
 		left_panel.visible = false
+		_update_mobile_hint()
 
 
 func _apply_safe_area() -> void:
