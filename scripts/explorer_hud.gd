@@ -94,8 +94,8 @@ var mobile := false
 var mobile_controls_button: Button
 var mobile_pause_button: Button
 var mobile_hint: PanelContainer
-var mobile_header: HBoxContainer
-var mobile_modes: HBoxContainer
+var mobile_header: BoxContainer
+var mobile_modes: BoxContainer
 var mobile_title: Label
 var mobile_controls_scroll: ScrollContainer
 var mobile_info_scroll: ScrollContainer
@@ -354,7 +354,7 @@ func _build_mobile_top_bar() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	top_bar.add_child(col)
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	mobile_header = row
 	row.add_theme_constant_override("separation", 6)
 	col.add_child(row)
@@ -372,7 +372,7 @@ func _build_mobile_top_bar() -> void:
 	mobile_controls_button.text = "Controls"
 	mobile_controls_button.pressed.connect(_toggle_mobile_controls)
 	row.add_child(mobile_controls_button)
-	var modes := HBoxContainer.new()
+	var modes := BoxContainer.new()
 	mobile_modes = modes
 	modes.add_theme_constant_override("separation", 4)
 	for entry in [["Explore", "free"], ["Tour", "tour"], ["Inside", "interior"]]:
