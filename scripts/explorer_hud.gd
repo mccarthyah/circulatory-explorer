@@ -29,6 +29,7 @@ signal reset_requested()
 
 const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
 const MOBILE_ITEM_LIST := preload("res://scripts/mobile_item_list.gd")
+const MOBILE_SLIDER := preload("res://scripts/mobile_slider.gd")
 const MOBILE_RICH_TEXT := preload("res://scripts/mobile_rich_text.gd")
 
 const TEXT := Color(0.94, 0.95, 0.97)
@@ -629,7 +630,7 @@ func _add_slider(parent: Control, bucket: String, caption: String, tint: Color, 
 	head.add_child(pct)
 	row.add_child(head)
 
-	var slider := HSlider.new()
+	var slider: HSlider = MOBILE_SLIDER.new() if mobile else HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.01
@@ -707,7 +708,7 @@ func _build_info_panel() -> void:
 	col.add_child(visibility_button)
 	part_opacity_label = _label("Structure opacity: 100%", 12, TEXT)
 	col.add_child(part_opacity_label)
-	part_opacity_slider = HSlider.new()
+	part_opacity_slider = MOBILE_SLIDER.new() if mobile else HSlider.new()
 	part_opacity_slider.min_value = 0.0
 	part_opacity_slider.max_value = 1.0
 	part_opacity_slider.step = 0.01

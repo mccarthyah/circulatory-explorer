@@ -134,6 +134,20 @@ func _run() -> void:
 	send_touch(start, false)
 	await process_frame
 	check(picks[0] == 1, "tapping the list selects a structure")
+	var slider: HSlider = hud.sliders["arteries"]
+	hud.mobile_controls_scroll.ensure_control_visible(slider)
+	await process_frame
+	await process_frame
+	var before_opacity := slider.value
+	var before_scroll: int = hud.mobile_controls_scroll.scroll_vertical
+	start = screen_point(slider, slider.size * 0.5)
+	await swipe(start, start - Vector2(0, 70))
+	check(hud.mobile_controls_scroll.scroll_vertical > before_scroll, "vertical swipe on slider scrolls drawer")
+	check(is_equal_approx(slider.value, before_opacity), "vertical swipe does not change opacity")
+	start = screen_point(slider, Vector2(slider.size.x * 0.7, slider.size.y * 0.5))
+	if hud.mobile_controls_scroll.get_global_rect().has_point(slider.get_global_rect().get_center()):
+		await swipe(start, start - Vector2(45, 0))
+		check(slider.value < before_opacity, "horizontal slider drag changes opacity")
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
@@ -149,6 +163,12 @@ func _run() -> void:
 	hud.set_mode("tour")
 	check(hud.caption_panel.visible and hud.mobile_pause_button != null and not hud.mobile_hint.visible, "mobile tour controls available")
 	check(hud.caption_text.get_v_scroll_bar().modulate.a == 0.0, "tour text scrollbar hidden")
+	hud.set_caption("A long caption", "Long anatomy text for testing touch scrolling. ".repeat(40), 0, 1)
+	await process_frame
+	await process_frame
+	start = screen_point(hud.caption_text, hud.caption_text.size * 0.7)
+	await swipe(start, start - Vector2(0, 50))
+	check(hud.caption_text.get_v_scroll_bar().value > 0, "tour caption scrolls by touch")
 	hud.set_mode("free")
 	var cam = CAMERA.new()
 	root.add_child(cam)
