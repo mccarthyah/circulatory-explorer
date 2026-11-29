@@ -162,7 +162,7 @@ func _run() -> void:
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
-	hud.show_part({"id": "test", "name": "Structure", "fma": "FMA123", "group": "vein", "lineage": ["Long anatomical name ".repeat(80)]})
+	hud.show_part({"id": "test", "name": "Structure", "fma": "FMA123", "group": "vein", "lineage": ["Anatomy", "Long anatomical name ".repeat(80)]})
 	await process_frame
 	await process_frame
 	var details_start: int = hud.mobile_info_scroll.scroll_vertical
