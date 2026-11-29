@@ -92,7 +92,16 @@ func _run() -> void:
 	await swipe(start, start - Vector2(0, 100))
 	check(notice.get_v_scroll_bar().value > 0, "credits text scrolls by touch")
 	menu.credits_dialog.hide()
+	root.size = Vector2i(844, 390)
+	await process_frame
+	await process_frame
+	menu._show_credits()
+	await process_frame
+	await process_frame
+	check(menu.credits_dialog.size.y <= root.get_visible_rect().size.y, "landscape credits dialog fits screen")
+	menu.credits_dialog.hide()
 	menu.free()
+	root.size = Vector2i(390, 844)
 	var hud = HUD.new()
 	root.add_child(hud)
 	await process_frame
@@ -144,13 +153,23 @@ func _run() -> void:
 	await swipe(start, start - Vector2(0, 70))
 	check(hud.mobile_controls_scroll.scroll_vertical > before_scroll, "vertical swipe on slider scrolls drawer")
 	check(is_equal_approx(slider.value, before_opacity), "vertical swipe does not change opacity")
+	hud.mobile_controls_scroll.ensure_control_visible(slider)
+	await process_frame
+	await process_frame
 	start = screen_point(slider, Vector2(slider.size.x * 0.7, slider.size.y * 0.5))
-	if hud.mobile_controls_scroll.get_global_rect().has_point(slider.get_global_rect().get_center()):
-		await swipe(start, start - Vector2(45, 0))
-		check(slider.value < before_opacity, "horizontal slider drag changes opacity")
+	await swipe(start, start - Vector2(45, 0))
+	check(slider.value < before_opacity, "horizontal slider drag changes opacity")
 	check(hud.point_over_ui(hud.left_panel.get_global_rect().get_center()), "drawer blocks camera touches")
 	hud.mobile_controls_button.pressed.emit()
 	check(not hud.left_panel.visible and hud.mobile_hint.visible, "mobile controls close and restore hint")
+	hud.show_part({"id": "test", "name": "Structure", "fma": "FMA123", "group": "vein", "lineage": ["Long anatomical name".repeat(8)]})
+	await process_frame
+	await process_frame
+	var details_start: int = hud.mobile_info_scroll.scroll_vertical
+	start = screen_point(hud.name_label, hud.name_label.size * 0.5)
+	await swipe(start, start - Vector2(0, 90))
+	check(hud.mobile_info_scroll.scroll_vertical > details_start, "details panel scrolls by touch")
+	hud.show_info(false)
 	root.size = Vector2i(844, 390)
 	await process_frame
 	await process_frame
