@@ -105,3 +105,15 @@ jobs:
             while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$RUNNER_TEMP/bench.log")
             exit 1
           fi
+
+  blender-plsvc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender
+      - name: Verify PLSVC Blender setup and export round trip
+        run: blender --background --factory-startup --python-exit-code 1 --python tests/blender_plsvc.py
