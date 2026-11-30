@@ -116,4 +116,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq blender
       - name: Verify PLSVC Blender setup and export round trip
-        run: blender --background --factory-startup --python-exit-code 1 --python tests/blender_plsvc.py
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          blender --background --factory-startup --python-exit-code 1 --python tests/blender_plsvc.py 2>&1 | tee "$RUNNER_TEMP/blender.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [ "$result" -ne 0 ]; then
+            while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 16 "$RUNNER_TEMP/blender.log")
+            exit "$result"
+          fi
