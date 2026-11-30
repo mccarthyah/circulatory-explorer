@@ -124,6 +124,6 @@ jobs:
           result=${PIPESTATUS[0]}
           set -e
           if [ "$result" -ne 0 ]; then
-            while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 30 "$RUNNER_TEMP/blender.log" | tac)
+            while IFS= read -r line; do echo "::error::$line"; done < <(grep -E '(Error|Exception|FAIL|Traceback|No module)' "$RUNNER_TEMP/blender.log" | tail -n 10)
             exit "$result"
           fi
