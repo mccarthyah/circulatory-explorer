@@ -3,16 +3,19 @@ extends Control
 
 const CREDITS_DIALOG := preload("res://scripts/credits_dialog.gd")
 const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
+const BACKDROP := preload("res://scripts/menu_backdrop.gd")
+const MENU_CARD := preload("res://scripts/menu_card.gd")
+const LOGO := preload("res://assets/anatovue_menu_logo.png")
+const CHOICES := [
+	["torso", "Torso", "Chest, abdomen & shoulders", Color("f47d84")],
+	["lower", "Waist down", "Pelvis & lower limbs", Color("f5aa80")],
+	["head", "Head & neck", "Cerebral & neck vessels", Color("82cce8")],
+	["heart", "Heart", "Heart & coronary vessels", Color("f67891")],
+	["cardiac", "Cardiac", "Heart, lungs & major vessels", Color("b29ce8")],
+	["all", "All anatomy", "Full model, tour & interior voyage", Color("68dfcf")],
+]
 var _mobile := false
 var _safe_scroll: ScrollContainer
-const CHOICES := [
-	["torso", "Torso", "Chest, abdomen and shoulder vessels"],
-	["lower", "Waist down", "Pelvis and lower limbs"],
-	["head", "Head & neck", "Cerebral and neck vessels"],
-	["heart", "Heart", "Heart structures and coronary vessels"],
-	["cardiac", "Cardiac", "Heart, pulmonary and major shoulder vessels"],
-	["all", "All anatomy", "Full model, guided tour and interior voyage"],
-]
 var buttons: Dictionary = {}
 var _loading := false
 var note: Label
@@ -30,8 +33,7 @@ func _ready() -> void:
 	if not InputMap.action_has_event("ui_accept", accept):
 		InputMap.action_add_event("ui_accept", accept)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.012, 0.019, 0.035)
+	var bg := BACKDROP.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var scroll := ScrollContainer.new()
@@ -49,70 +51,64 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 18 if _mobile else 38)
 	margin.add_theme_constant_override("margin_right", 18 if _mobile else 38)
-	margin.add_theme_constant_override("margin_top", 26 if _mobile else 44)
-	margin.add_theme_constant_override("margin_bottom", 26 if _mobile else 44)
+	margin.add_theme_constant_override("margin_top", 16 if _mobile else 32)
+	margin.add_theme_constant_override("margin_bottom", 24 if _mobile else 32)
 	center.add_child(margin)
 	var col := VBoxContainer.new()
-	col.custom_minimum_size.x = 0 if _mobile else 780
+	col.custom_minimum_size.x = 0 if _mobile else 820
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 12 if _mobile else 16)
+	col.add_theme_constant_override("separation", 10 if _mobile else 14)
 	margin.add_child(col)
 
+	# The brand artwork is decorative; the adjacent live text stays crisp and
+	# accessible at every screen size.
 	var brand := HBoxContainer.new()
-	brand.add_theme_constant_override("separation", 16)
+	brand.add_theme_constant_override("separation", 10 if _mobile else 22)
 	col.add_child(brand)
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/anatovue_icon.png")
-	icon.custom_minimum_size = Vector2(64, 64) if _mobile else Vector2(86, 86)
+	icon.texture = LOGO
+	icon.custom_minimum_size = Vector2(100, 100) if _mobile else Vector2(160, 160)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brand.add_child(icon)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override("separation", 3)
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	titles.add_theme_constant_override("separation", 4)
 	brand.add_child(titles)
-	titles.add_child(_label("ANATOMY  /  INTERACTIVE ATLAS", 11, Color(0.52, 0.76, 0.84)))
-	titles.add_child(_label("AnatoVue", 30 if _mobile else 40, Color(0.96, 0.98, 1.0)))
-	titles.add_child(_label("Circulatory Explorer", 16 if _mobile else 19, Color(0.70, 0.78, 0.85)))
-	var intro := _label("Explore the pathways that keep us moving.", 17 if _mobile else 20, Color(0.84, 0.89, 0.92))
+	titles.add_child(_label("THE INTERACTIVE ATLAS", 11, Color("69d8cd")))
+	titles.add_child(_label("AnatoVue", 30 if _mobile else 48, Color("f3f8fb")))
+	var subtitle := _label("CIRCULATORY EXPLORER", 12 if _mobile else 15, Color("a0b7c7"))
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titles.add_child(subtitle)
+	var intro := _label("See the remarkable pathways within.", 16 if _mobile else 20, Color("c8d9e2"))
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(intro)
-	var divider := HSeparator.new()
-	col.add_child(divider)
-	col.add_child(_label("CHOOSE YOUR VIEW", 12, Color(0.55, 0.75, 0.82)))
-	var helper := _label("Start with a region, or explore the full model.", 14, Color(0.61, 0.68, 0.76))
-	helper.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(helper)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 10)
+	col.add_child(heading)
+	var marker := ColorRect.new()
+	marker.color = Color("6cddcf")
+	marker.custom_minimum_size = Vector2(22, 3)
+	marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	heading.add_child(marker)
+	heading.add_child(_label("CHOOSE YOUR VIEW", 12, Color("8ddbd5")))
 	var choices := GridContainer.new()
 	choices.columns = 1 if _mobile else 2
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choices.add_theme_constant_override("h_separation", 10)
+	choices.add_theme_constant_override("h_separation", 12)
 	choices.add_theme_constant_override("v_separation", 10)
 	col.add_child(choices)
 	for i in CHOICES.size():
 		var item: Array = CHOICES[i]
-		var button := Button.new()
-		button.text = "%s   →" % String(item[1]) if _mobile else "%s   →\n%s" % [item[1], item[2]]
-		button.tooltip_text = String(item[2])
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(0, 56 if _mobile else 80)
-		button.add_theme_font_size_override("font_size", 16)
-		var primary := String(item[0]) == "all"
-		button.add_theme_stylebox_override("normal", _button_style(Color(0.07, 0.16, 0.19) if primary else Color(0.055, 0.075, 0.105), Color(0.25, 0.47, 0.47) if primary else Color(0.16, 0.23, 0.29)))
-		button.add_theme_stylebox_override("hover", _button_style(Color(0.09, 0.20, 0.23), Color(0.40, 0.73, 0.71)))
-		button.add_theme_stylebox_override("focus", _button_style(Color(0.09, 0.20, 0.23), Color(0.52, 0.84, 0.79)))
+		var button := _make_card(item, i)
 		button.pressed.connect(_choose.bind(String(item[0])))
 		buttons[item[0]] = button
 		choices.add_child(button)
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 10)
-	col.add_child(footer)
-	note = _label("Starts in Performance · Graphics adjustable in Controls", 12, Color(0.51, 0.60, 0.66))
+	note = _label("PERFORMANCE MODE  /  Graphics adjustable in Controls", 12, Color("8399aa"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(note)
+	col.add_child(note)
 	credits_button = Button.new()
 	credits_button.text = "Credits & licenses"
 	credits_button.focus_mode = Control.FOCUS_ALL
@@ -123,6 +119,77 @@ func _ready() -> void:
 		MOBILE_UI.configure_scroll(_safe_scroll)
 	else:
 		buttons["torso"].grab_focus.call_deferred()
+
+
+func _make_card(item: Array, index: int) -> Button:
+	var button := MENU_CARD.new()
+	button.accent = item[3]
+	button.motif = index
+	# Keep a native button label for accessibility; the styled child label is
+	# drawn instead of the default button text.
+	button.text = String(item[1])
+	button.tooltip_text = "%s — %s" % [item[1], item[2]]
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(color_name, Color.TRANSPARENT)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(0, 74 if _mobile else 98)
+	button.add_theme_font_size_override("font_size", 16)
+	var primary := String(item[0]) == "all"
+	button.add_theme_stylebox_override("normal", _card_style(Color("102a32") if primary else Color("101e30"), Color("285052") if primary else Color("203448"), 0))
+	button.add_theme_stylebox_override("hover", _card_style(Color("183a42"), item[3], 4))
+	button.add_theme_stylebox_override("pressed", _card_style(Color("204953"), item[3], 0))
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = Color("9af6e9")
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(10)
+	button.add_theme_stylebox_override("focus", focus)
+	var content := MarginContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("margin_left", 18)
+	content.add_theme_constant_override("margin_right", 18)
+	content.add_theme_constant_override("margin_top", 10)
+	content.add_theme_constant_override("margin_bottom", 10)
+	button.add_child(content)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	content.add_child(row)
+	var number := _label("%02d" % (index + 1), 12, item[3])
+	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(number)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_constant_override("separation", 3)
+	row.add_child(text)
+	var title := _label(String(item[1]), 18 if _mobile else 21, Color("f2f8fa"))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_child(title)
+	if not _mobile:
+		var description := _label(String(item[2]), 13, Color("a4b8c5"))
+		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text.add_child(description)
+	var arrow := _label("↗", 24, item[3])
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(arrow)
+	return button
+
+
+func _card_style(fill: Color, border: Color, shadow: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = shadow
+	return style
+
 
 func _apply_safe_area() -> void:
 	if _safe_scroll != null:
@@ -145,16 +212,6 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
-
-
-func _button_style(color: Color, border: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(16)
-	return style
 
 
 func _choose(region: String) -> void:

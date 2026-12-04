@@ -69,6 +69,21 @@ func _run() -> void:
 	check(menu.buttons["torso"].custom_minimum_size.y >= 44, "start buttons are touch-sized")
 	check(menu.buttons["torso"].get_theme_font_size("font_size") >= 16, "start buttons have readable text")
 	check(menu._safe_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "start menu scrollbar hidden")
+	check(menu.LOGO != null, "custom menu logo loads")
+	for key in menu.buttons:
+		var card: Button = menu.buttons[key]
+		check(not card.text.is_empty(), "menu card has an accessible label: " + key)
+		check(card.get_global_rect().end.x <= root.get_visible_rect().end.x + 1.0, "portrait menu card fits: " + key)
+	var menu_taps := [0]
+	menu.buttons["torso"].pressed.connect(func() -> void: menu_taps[0] += 1)
+	menu._loading = true # Keep the scene in place while testing a real touch.
+	var card_point := screen_point(menu.buttons["torso"], menu.buttons["torso"].size * 0.5)
+	send_touch(card_point, true)
+	await process_frame
+	send_touch(card_point, false)
+	await process_frame
+	check(menu_taps[0] == 1, "custom menu card responds to touch")
+	menu._loading = false
 	root.size = Vector2i(844, 390)
 	await process_frame
 	await process_frame
