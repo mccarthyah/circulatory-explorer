@@ -16,6 +16,13 @@ const CHOICES := [
 ]
 var _mobile := false
 var _safe_scroll: ScrollContainer
+var _mobile_layout: BoxContainer
+var _brand_area: VBoxContainer
+var _brand: BoxContainer
+var _logo: TextureRect
+var _selection: VBoxContainer
+var _choices: GridContainer
+var mobile_landscape := false
 var buttons: Dictionary = {}
 var _loading := false
 var note: Label
@@ -44,29 +51,46 @@ func _ready() -> void:
 		_safe_scroll = scroll
 		_apply_safe_area()
 		get_viewport().size_changed.connect(_apply_safe_area)
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(center)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 18 if _mobile else 38)
 	margin.add_theme_constant_override("margin_right", 18 if _mobile else 38)
 	margin.add_theme_constant_override("margin_top", 16 if _mobile else 32)
 	margin.add_theme_constant_override("margin_bottom", 24 if _mobile else 32)
-	center.add_child(margin)
-	var col := VBoxContainer.new()
-	col.custom_minimum_size.x = 0 if _mobile else 820
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 10 if _mobile else 14)
-	margin.add_child(col)
+	if _mobile:
+		margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.add_child(margin)
+	else:
+		var center := CenterContainer.new()
+		center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.add_child(center)
+		center.add_child(margin)
+	var layout := BoxContainer.new()
+	layout.vertical = true
+	layout.custom_minimum_size.x = 0 if _mobile else 820
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation", 10 if _mobile else 14)
+	margin.add_child(layout)
+	_mobile_layout = layout
+	_brand_area = VBoxContainer.new()
+	_brand_area.add_theme_constant_override("separation", 8 if _mobile else 14)
+	layout.add_child(_brand_area)
+	_selection = VBoxContainer.new()
+	_selection.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_selection.add_theme_constant_override("separation", 10 if _mobile else 14)
+	layout.add_child(_selection)
 
 	# The brand artwork is decorative; the adjacent live text stays crisp and
 	# accessible at every screen size.
-	var brand := HBoxContainer.new()
+	var brand := BoxContainer.new()
+	brand.vertical = false
 	brand.add_theme_constant_override("separation", 10 if _mobile else 22)
-	col.add_child(brand)
+	_brand = brand
+	_brand_area.add_child(brand)
 	var icon := TextureRect.new()
 	icon.texture = LOGO
+	_logo = icon
 	icon.custom_minimum_size = Vector2(100, 100) if _mobile else Vector2(160, 160)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -77,17 +101,19 @@ func _ready() -> void:
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	titles.add_theme_constant_override("separation", 4)
 	brand.add_child(titles)
-	titles.add_child(_label("THE INTERACTIVE ATLAS", 11, Color("69d8cd")))
+	var eyebrow := _label("THE INTERACTIVE ATLAS", 11, Color("69d8cd"))
+	eyebrow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titles.add_child(eyebrow)
 	titles.add_child(_label("AnatoVue", 30 if _mobile else 48, Color("f3f8fb")))
 	var subtitle := _label("CIRCULATORY EXPLORER", 12 if _mobile else 15, Color("a0b7c7"))
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(subtitle)
 	var intro := _label("See the remarkable pathways within.", 16 if _mobile else 20, Color("c8d9e2"))
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(intro)
+	_brand_area.add_child(intro)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 10)
-	col.add_child(heading)
+	_selection.add_child(heading)
 	var marker := ColorRect.new()
 	marker.color = Color("6cddcf")
 	marker.custom_minimum_size = Vector2(22, 3)
@@ -99,7 +125,8 @@ func _ready() -> void:
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("h_separation", 12)
 	choices.add_theme_constant_override("v_separation", 10)
-	col.add_child(choices)
+	_choices = choices
+	_selection.add_child(choices)
 	for i in CHOICES.size():
 		var item: Array = CHOICES[i]
 		var button := _make_card(item, i)
@@ -108,15 +135,16 @@ func _ready() -> void:
 		choices.add_child(button)
 	note = _label("PERFORMANCE MODE  /  Graphics adjustable in Controls", 12, Color("8399aa"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(note)
+	_selection.add_child(note)
 	credits_button = Button.new()
 	credits_button.text = "Credits & licenses"
 	credits_button.focus_mode = Control.FOCUS_ALL
 	credits_button.pressed.connect(_show_credits)
-	col.add_child(credits_button)
+	_selection.add_child(credits_button)
 	if _mobile:
 		MOBILE_UI.enlarge_controls(self)
 		MOBILE_UI.configure_scroll(_safe_scroll)
+		_layout_mobile()
 	else:
 		buttons["torso"].grab_focus.call_deferred()
 
@@ -153,10 +181,12 @@ func _make_card(item: Array, index: int) -> Button:
 	content.add_theme_constant_override("margin_bottom", 10)
 	button.add_child(content)
 	var row := HBoxContainer.new()
+	row.name = "HBoxContainer"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	content.add_child(row)
 	var number := _label("%02d" % (index + 1), 12, item[3])
+	number.name = "CardNumber"
 	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(number)
@@ -194,6 +224,37 @@ func _card_style(fill: Color, border: Color, shadow: int) -> StyleBoxFlat:
 func _apply_safe_area() -> void:
 	if _safe_scroll != null:
 		MOBILE_UI.inset_full_rect(_safe_scroll)
+		_layout_mobile()
+
+
+func _layout_mobile() -> void:
+	if not _mobile or _mobile_layout == null or _choices == null or credits_button == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var safe := MOBILE_UI.safe_insets(get_viewport())
+	var available_width := viewport_size.x - safe.x - safe.z
+	mobile_landscape = viewport_size.x > viewport_size.y
+	_mobile_layout.vertical = not mobile_landscape
+	_mobile_layout.add_theme_constant_override("separation", 16 if mobile_landscape else 10)
+	_brand.vertical = mobile_landscape
+	_brand_area.custom_minimum_size.x = 180 if mobile_landscape else 0
+	_brand_area.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if mobile_landscape else Control.SIZE_EXPAND_FILL
+	_logo.custom_minimum_size = Vector2(82, 82) if mobile_landscape else Vector2(100, 100)
+	_choices.columns = 2 if mobile_landscape else 1
+	var destination: VBoxContainer = _brand_area if mobile_landscape else _selection
+	if note.get_parent() != destination:
+		note.reparent(destination)
+		credits_button.reparent(destination)
+	# Narrow landscape phones need room for the titles and arrow. The card's
+	# native label and minimum 44-point touch target are retained.
+	for button in buttons.values():
+		var content: MarginContainer = button.get_child(0)
+		var number: Label = content.get_node("HBoxContainer/CardNumber")
+		var compact := mobile_landscape and available_width < 700
+		number.visible = not compact
+		content.add_theme_constant_override("margin_left", 10 if compact else 18)
+		content.add_theme_constant_override("margin_right", 10 if compact else 18)
+	_safe_scroll.scroll_vertical = 0
 
 
 func _show_credits() -> void:

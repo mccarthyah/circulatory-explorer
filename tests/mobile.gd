@@ -87,11 +87,46 @@ func _run() -> void:
 	root.size = Vector2i(844, 390)
 	await process_frame
 	await process_frame
+	await process_frame
+	check(menu.mobile_landscape and not menu._mobile_layout.vertical, "landscape uses side-by-side brand and selector")
+	check(menu._choices.columns == 2, "landscape has two columns of choices")
+	check(menu.buttons["torso"].get_global_rect().position.x > menu._brand_area.get_global_rect().end.x, "selector sits beside brand")
+	check(menu.buttons["lower"].get_global_rect().position.x > menu.buttons["torso"].get_global_rect().position.x, "landscape choices share a row")
+	var scroll_rect: Rect2 = menu._safe_scroll.get_global_rect()
+	for key in menu.buttons:
+		var card: Button = menu.buttons[key]
+		check(scroll_rect.encloses(card.get_global_rect()), "landscape choice visible without scrolling: " + key)
+		var taps := [0]
+		card.pressed.connect(func() -> void: taps[0] += 1)
+		menu._loading = true
+		var point := screen_point(card, card.size * 0.5)
+		send_touch(point, true)
+		await process_frame
+		send_touch(point, false)
+		await process_frame
+		check(taps[0] == 1, "landscape choice responds to touch: " + key)
+	menu._loading = false
+	check(scroll_rect.encloses(menu.credits_button.get_global_rect()), "landscape credits visible without scrolling")
+	root.size = Vector2i(568, 320)
+	await process_frame
+	await process_frame
+	await process_frame
+	check(menu.mobile_landscape and menu._choices.columns == 2, "small landscape phone uses two columns")
+	for key in menu.buttons:
+		var card: Button = menu.buttons[key]
+		check(card.get_global_rect().end.x <= menu._safe_scroll.get_global_rect().end.x + 1.0, "small landscape choice fits width: " + key)
+		check(card.size.y >= 44, "small landscape choice remains touch-sized: " + key)
+	# A short portrait screen still allows scrolling by swiping a card.
+	root.size = Vector2i(390, 400)
+	await process_frame
+	await process_frame
+	await process_frame
+	check(not menu.mobile_landscape and menu._mobile_layout.vertical and menu._choices.columns == 1, "rotation restores portrait layout")
 	var start_scroll: int = menu._safe_scroll.scroll_vertical
 	var choice: Button = menu.buttons["torso"]
 	var start := screen_point(choice, choice.size * 0.5)
 	await swipe(start, start - Vector2(0, 110))
-	check(menu._safe_scroll.scroll_vertical > start_scroll, "swiping a start button scrolls the menu")
+	check(menu._safe_scroll.scroll_vertical > start_scroll, "swiping a start button scrolls overflowing portrait menu")
 	check(not menu._loading, "swiping a start button does not select it")
 	root.size = Vector2i(390, 844)
 	await process_frame
