@@ -20,6 +20,8 @@ var _mobile_layout: BoxContainer
 var _brand_area: VBoxContainer
 var _brand: BoxContainer
 var _logo: TextureRect
+var _eyebrow: Label
+var _intro: Label
 var _selection: VBoxContainer
 var _choices: GridContainer
 var mobile_landscape := false
@@ -102,6 +104,7 @@ func _ready() -> void:
 	titles.add_theme_constant_override("separation", 4)
 	brand.add_child(titles)
 	var eyebrow := _label("THE INTERACTIVE ATLAS", 11, Color("69d8cd"))
+	_eyebrow = eyebrow
 	eyebrow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(eyebrow)
 	titles.add_child(_label("AnatoVue", 30 if _mobile else 48, Color("f3f8fb")))
@@ -109,6 +112,7 @@ func _ready() -> void:
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(subtitle)
 	var intro := _label("See the remarkable pathways within.", 16 if _mobile else 20, Color("c8d9e2"))
+	_intro = intro
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_brand_area.add_child(intro)
 	var heading := HBoxContainer.new()
@@ -237,6 +241,9 @@ func _layout_mobile() -> void:
 	_mobile_layout.vertical = not mobile_landscape
 	_mobile_layout.add_theme_constant_override("separation", 16 if mobile_landscape else 10)
 	_brand.vertical = mobile_landscape
+	# Prioritize the logo, view choices and credits in the shorter layout.
+	_eyebrow.visible = not mobile_landscape
+	_intro.visible = not mobile_landscape
 	_brand_area.custom_minimum_size.x = 180 if mobile_landscape else 0
 	_brand_area.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if mobile_landscape else Control.SIZE_EXPAND_FILL
 	_logo.custom_minimum_size = Vector2(82, 82) if mobile_landscape else Vector2(100, 100)
