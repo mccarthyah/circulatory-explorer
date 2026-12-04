@@ -120,12 +120,24 @@ func _run() -> void:
 	await process_frame
 	check(hud.mobile_controls_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "drawer scrollbar hidden")
 	check(hud.mobile_info_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "details scrollbar hidden")
+	check(hud.controls_active == "find" and hud.controls_pages["find"].visible and not hud.controls_pages["layers"].visible, "controls start on find tab")
+	var tab: Button = hud.controls_tabs["saved"]
+	start = screen_point(tab, tab.size * 0.5)
+	send_touch(start, true)
+	await process_frame
+	send_touch(start, false)
+	await process_frame
+	check(hud.controls_active == "saved" and hud.controls_pages["saved"].visible, "touch selects saved tab")
+	await process_frame
 	var initial_scroll: int = hud.mobile_controls_scroll.scroll_vertical
-	var reset_button: Button = hud.mobile_controls_scroll.get_child(0).get_child(1)
+	var reset_button: Button = hud.show_all_button
 	start = screen_point(reset_button, reset_button.size * 0.5)
 	await swipe(start, start - Vector2(0, 100))
 	check(hud.mobile_controls_scroll.scroll_vertical > initial_scroll, "swiping a drawer button scrolls")
 	check(hud.left_panel.visible, "swiping a drawer button does not activate it")
+	hud.select_controls_tab("layers")
+	await process_frame
+	await process_frame
 	hud.set_regional_view(true)
 	for box in [hud.context_check, hud.z_organs_check, hud.hra_heart_check]:
 		check(not box.disabled, "regional optional anatomy checkbox enabled: " + box.text)
@@ -142,6 +154,9 @@ func _run() -> void:
 		await swipe(start, start - Vector2(0, 55))
 		check(box.button_pressed, "swipe does not toggle anatomy checkbox: " + box.text)
 	hud.set_regional_view(false)
+	hud.select_controls_tab("find")
+	await process_frame
+	await process_frame
 	for i in 80:
 		hud.list.add_item("Structure %d" % i)
 	hud.mobile_controls_scroll.ensure_control_visible(hud.list)
@@ -159,6 +174,9 @@ func _run() -> void:
 	send_touch(start, false)
 	await process_frame
 	check(picks[0] == 1, "tapping the list selects a structure")
+	hud.select_controls_tab("layers")
+	await process_frame
+	await process_frame
 	var slider: HSlider = hud.sliders["arteries"]
 	hud.mobile_controls_scroll.ensure_control_visible(slider)
 	await process_frame
@@ -209,6 +227,18 @@ func _run() -> void:
 	check(hud.left_panel.get_global_rect().end.x < hud.root.get_global_rect().end.x - 100, "landscape drawer leaves model visible")
 	check(hud.top_bar.get_global_rect().end.x <= hud.root.get_global_rect().end.x + 1.0, "landscape toolbar fits")
 	check(hud.left_panel.get_global_rect().end.y <= hud.root.get_global_rect().end.y + 1.0, "landscape drawer fits")
+	hud.mobile_controls_button.pressed.emit()
+	await process_frame
+	for key in ["find", "layers", "saved", "settings"]:
+		var button: Button = hud.controls_tabs[key]
+		check(button.get_global_rect().end.x <= hud.left_panel.get_global_rect().end.x + 1.0, "landscape control tab fits: " + key)
+		start = screen_point(button, button.size * 0.5)
+		send_touch(start, true)
+		await process_frame
+		send_touch(start, false)
+		await process_frame
+		check(hud.controls_active == key and hud.controls_pages[key].visible, "landscape control tab responds to touch: " + key)
+	hud.mobile_controls_button.pressed.emit()
 	hud.set_mode("tour")
 	check(hud.caption_panel.visible and hud.mobile_pause_button != null and not hud.mobile_hint.visible, "mobile tour controls available")
 	check(hud.caption_text.get_v_scroll_bar().modulate.a == 0.0, "tour text scrollbar hidden")

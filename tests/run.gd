@@ -45,6 +45,10 @@ func _run() -> void:
 	check(is_equal_approx(root.scaling_3d_scale, 0.5), "startup ignores saved render scale")
 	check(not main.hud.quality_option.disabled and not main.hud.scale_option.disabled, "graphics selectors are enabled")
 	check(not main.hud.graphics_lock_label.visible, "graphics lock is not shown")
+	check(main.hud.controls_active == "find" and main.hud.controls_pages["find"].visible, "controls open on find")
+	for tab in ["layers", "saved", "settings", "find"]:
+		main.hud.controls_tabs[tab].pressed.emit()
+		check(main.hud.controls_active == tab and main.hud.controls_pages[tab].visible, "controls navigation " + tab)
 	check(main.model.parts.size() == 1133, "expanded catalogue size")
 	check(not main.model.is_extended_visible() and main.model.extended_root == null, "extra layer starts unloaded")
 	for id in ["FJ3479", "FJ3579", "FJ3486", "FJ3587", "FJ2216", "FJ2268", "FJ2217", "FJ2269"]:

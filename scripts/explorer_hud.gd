@@ -105,6 +105,11 @@ var mobile_header: BoxContainer
 var mobile_modes: BoxContainer
 var mobile_title: Label
 var mobile_controls_scroll: ScrollContainer
+var controls_scroll: ScrollContainer
+var controls_tabs: Dictionary = {}
+var controls_pages: Dictionary = {}
+var controls_active := "find"
+var mobile_reset_button: Button
 var mobile_info_scroll: ScrollContainer
 var mobile_landscape := false
 
@@ -405,6 +410,27 @@ func _toggle_mobile_controls() -> void:
 	_update_mobile_hint()
 
 
+func _tab_style(active: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.25, 0.27) if active else Color(0.07, 0.09, 0.12)
+	style.border_color = Color(0.28, 0.55, 0.54) if active else Color(0.14, 0.19, 0.22)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(7)
+	style.set_content_margin_all(5)
+	return style
+
+
+func select_controls_tab(key: String) -> void:
+	if not controls_pages.has(key):
+		return
+	controls_active = key
+	for name in controls_pages:
+		controls_pages[name].visible = name == key
+		controls_tabs[name].set_pressed_no_signal(name == key)
+	if controls_scroll != null:
+		controls_scroll.scroll_vertical = 0
+
+
 func _build_left_panel() -> void:
 	left_panel = _panel()
 	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -422,21 +448,52 @@ func _build_left_panel() -> void:
 	left_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(left_panel)
 
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 10)
+	left_panel.add_child(shell)
+	var heading := _label("EXPLORE", 12, Color(0.55, 0.76, 0.82))
+	shell.add_child(heading)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 3)
+	shell.add_child(tabs)
+	for tab in [["find", "Find"], ["layers", "Layers"], ["saved", "Saved"], ["settings", "Settings"]]:
+		var key := String(tab[0])
+		var button := Button.new()
+		button.text = String(tab[1])
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 12 if not mobile else 16)
+		button.custom_minimum_size.y = 36 if not mobile else 44
+		button.add_theme_stylebox_override("normal", _tab_style(false))
+		button.add_theme_stylebox_override("hover", _tab_style(true))
+		button.add_theme_stylebox_override("pressed", _tab_style(true))
+		button.add_theme_stylebox_override("focus", _tab_style(true))
+		button.pressed.connect(func() -> void: select_controls_tab(key))
+		tabs.add_child(button)
+		controls_tabs[key] = button
 	var scroll := ScrollContainer.new()
+	controls_scroll = scroll
 	if mobile:
 		mobile_controls_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left_panel.add_child(scroll)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 8)
-	scroll.add_child(col)
-
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.add_child(scroll)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(pages)
+	for key in ["find", "layers", "saved", "settings"]:
+		var page := VBoxContainer.new()
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_theme_constant_override("separation", 10)
+		pages.add_child(page)
+		controls_pages[key] = page
+	var col: VBoxContainer = controls_pages["find"]
 	if mobile:
 		var touch_help := _label("Drag to orbit · Pinch to zoom · Two fingers to pan · Tap to inspect", 16, TEXT)
 		touch_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(touch_help)
 		var reset_button := Button.new()
+		mobile_reset_button = reset_button
 		reset_button.text = "Reset view"
 		reset_button.pressed.connect(func() -> void:
 			left_panel.visible = false
@@ -447,7 +504,7 @@ func _build_left_panel() -> void:
 		credits_button = Button.new()
 		credits_button.text = "Credits and data licenses"
 		credits_button.pressed.connect(func() -> void: credits_requested.emit())
-		col.add_child(credits_button)
+		controls_pages["settings"].add_child(credits_button)
 	col.add_child(_section("FIND A STRUCTURE"))
 	search_box = LineEdit.new()
 	search_box.placeholder_text = "search  e.g. aorta, FMA3734"
@@ -467,8 +524,8 @@ func _build_left_panel() -> void:
 			part_picked.emit(_list_ids[i]))
 	col.add_child(list)
 
-	col.add_child(HSeparator.new())
-	col.add_child(_section("VISIBILITY"))
+	col = controls_pages["layers"]
+	col.add_child(_section("LAYERS & OPACITY"))
 	_add_slider(col, "arteries", "Arteries", ACCENT_A, 1.0)
 	_add_slider(col, "veins", "Veins", ACCENT_V, 1.0)
 	_add_slider(col, "heart", "Heart", ACCENT_H, 1.0)
@@ -510,6 +567,8 @@ func _build_left_panel() -> void:
 	labels_check.toggled.connect(func(on: bool) -> void: labels_toggled.emit(on))
 	col.add_child(labels_check)
 
+	col = controls_pages["saved"]
+	col.add_child(_section("HIDDEN STRUCTURES"))
 	show_all_button = Button.new()
 	show_all_button.text = "Restore hidden structures"
 	show_all_button.tooltip_text = "Restores individually hidden structures; layer visibility and opacity are unchanged."
@@ -573,7 +632,7 @@ func _build_left_panel() -> void:
 		elif _pending_action == "delete":
 			preset_delete_requested.emit(_pending_name))
 
-	col.add_child(HSeparator.new())
+	col = controls_pages["settings"]
 	col.add_child(_section("GRAPHICS"))
 	var qrow := HBoxContainer.new()
 	qrow.add_theme_constant_override("separation", 8)
@@ -618,6 +677,7 @@ func _build_left_panel() -> void:
 	help.custom_minimum_size = Vector2(262, 0)
 	help.visible = not mobile
 	col.add_child(help)
+	select_controls_tab("find")
 	var pad_help := _label("Controller: Start = menu  ·  Y = mode  ·  A = inspect/pause", 10, Color(0.52, 0.57, 0.66))
 	pad_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pad_help.custom_minimum_size = Vector2(262, 0)
