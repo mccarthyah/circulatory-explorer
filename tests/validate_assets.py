@@ -15,6 +15,45 @@ assert len(by_id) == len(parts), "duplicate catalogue ID"
 manifest_ids = {p["id"] for p in manifest["parts"]}
 assert len(manifest_ids) == len(manifest["parts"]), "duplicate supplemental ID"
 assert manifest_ids == {p["id"] for p in parts if p.get("supplemental")}, "supplemental manifest differs from catalogue"
+thoracic = json.loads((ROOT / "pipeline" / "thoracic_context.json").read_text())["parts"]
+thoracic_ids = {p["id"] for p in thoracic}
+assert len(thoracic_ids) == len(thoracic) == 38
+assert thoracic_ids == {p["id"] for p in parts if p.get("thoracic_context")}
+ordinals = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
+expected_names = {f"{side} {ordinal} rib" for side in ("Left", "Right") for ordinal in ordinals}
+expected_names |= {f"{side} {ordinal} costal cartilage" for side in ("Left", "Right") for ordinal in ordinals[:7]}
+assert {p["name"] for p in thoracic} == expected_names
+for entry in thoracic:
+    actual = by_id[entry["id"]]
+    assert actual["name"] == entry["name"] and actual["fma"] == entry["fma"]
+    assert actual["group"] == actual["material"] == "context" and not actual["lineage"]
+    assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+    assert (actual["centre"][0] < 0) == actual["name"].startswith("Left"), entry["name"]
+print("PASS: 24 ribs and 14 costal cartilages in catalogue")
+
+# Vessel relationships are explicit concept links, not name or spatial guesses.
+branch_data = json.loads((DATA / "vessel_branches.json").read_text())
+branch_nodes = branch_data["nodes"]
+assert len(branch_nodes) >= 150 and branch_data["sources"]
+for fma, node in branch_nodes.items():
+    assert re.fullmatch(r"FMA[0-9]+", fma) and node["group"] in ("artery", "vein")
+    assert any(p["fma"] == fma and p["name"] == node["name"] and p["group"] == node["group"] for p in parts), fma
+    assert len(node["children"]) == len(set(node["children"]))
+    for child in node["children"]:
+        assert child in branch_nodes and child != fma and branch_nodes[child]["group"] == node["group"], (fma, child)
+visiting, visited = set(), set()
+def visit(fma):
+    assert fma not in visiting, f"branch cycle at {fma}"
+    if fma in visited: return
+    visiting.add(fma)
+    for child in branch_nodes[fma]["children"]: visit(child)
+    visiting.remove(fma)
+    visited.add(fma)
+for fma in branch_nodes: visit(fma)
+assert "FMA22656" in branch_nodes["FMA4694"]["children"]  # left subclavian -> axillary
+assert "FMA22734" in branch_nodes["FMA22692"]["children"]  # left brachial -> radial
+print(f"PASS: {len(branch_nodes)} mapped vessel concepts, acyclic and catalogue-matched")
+
 SHOULDER = {
     "FJ3479": ("Left subclavian artery", "artery"),
     "FJ3579": ("Right subclavian artery", "artery"),

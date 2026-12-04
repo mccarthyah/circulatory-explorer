@@ -36160,7 +36160,1148 @@
     1.7672
    ],
    "lineage": []
+  },
+  {
+   "id": "FJ3225",
+   "fma": "FMA8472",
+   "name": "Left tenth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 628,
+   "verts": 3419,
+   "centre": [
+    -6.97,
+    31.804,
+    5.258
+   ],
+   "min": [
+    -12.3019,
+    24.132,
+    -1.6965
+   ],
+   "max": [
+    -1.6192,
+    37.739,
+    8.9436
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3226",
+   "fma": "FMA8532",
+   "name": "Left eleventh rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4866,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 2435,
+   "centre": [
+    -6.35,
+    28.943,
+    5.134
+   ],
+   "min": [
+    -11.0724,
+    22.642,
+    0.4738
+   ],
+   "max": [
+    -1.6909,
+    34.014,
+    8.2829
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3227",
+   "fma": "FMA8534",
+   "name": "Left twelfth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 2818,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 1411,
+   "centre": [
+    -4.998,
+    27.269,
+    5.187
+   ],
+   "min": [
+    -8.5891,
+    22.969,
+    3.468
+   ],
+   "max": [
+    -1.752,
+    30.756,
+    7.2775
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3228",
+   "fma": "FMA7987",
+   "name": "Left first rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 3276,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 1641,
+   "centre": [
+    -4.141,
+    56.34,
+    1.052
+   ],
+   "min": [
+    -6.9125,
+    52.843,
+    -2.967
+   ],
+   "max": [
+    -1.443,
+    58.888,
+    3.6373
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3229",
+   "fma": "FMA8012",
+   "name": "Left second rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1799,
+   "tris_lod2": 628,
+   "verts": 2862,
+   "centre": [
+    -5.398,
+    54.567,
+    0.986
+   ],
+   "min": [
+    -9.6331,
+    49.187,
+    -6.6377
+   ],
+   "max": [
+    -1.5365,
+    57.743,
+    5.0143
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3230",
+   "fma": "FMA8039",
+   "name": "Left third rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 3637,
+   "centre": [
+    -6.064,
+    52.064,
+    1.473
+   ],
+   "min": [
+    -10.8303,
+    46.22,
+    -7.8507
+   ],
+   "max": [
+    -1.3354,
+    55.438,
+    6.3932
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3231",
+   "fma": "FMA8148",
+   "name": "Left fourth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 628,
+   "verts": 4445,
+   "centre": [
+    -6.858,
+    49.12,
+    1.388
+   ],
+   "min": [
+    -11.6951,
+    42.946,
+    -9.1445
+   ],
+   "max": [
+    -1.3536,
+    53.375,
+    7.7598
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3232",
+   "fma": "FMA8093",
+   "name": "Left fifth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 4912,
+   "centre": [
+    -7.482,
+    46.359,
+    2.535
+   ],
+   "min": [
+    -12.6438,
+    39.053,
+    -9.6938
+   ],
+   "max": [
+    -1.4635,
+    50.972,
+    8.8067
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3233",
+   "fma": "FMA8202",
+   "name": "Left sixth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 5172,
+   "centre": [
+    -8.331,
+    42.916,
+    2.696
+   ],
+   "min": [
+    -13.3724,
+    35.626,
+    -9.2745
+   ],
+   "max": [
+    -1.3405,
+    48.523,
+    9.7146
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3234",
+   "fma": "FMA8256",
+   "name": "Left seventh rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 629,
+   "verts": 5054,
+   "centre": [
+    -8.001,
+    40.362,
+    3.744
+   ],
+   "min": [
+    -13.6448,
+    32.355,
+    -7.9458
+   ],
+   "max": [
+    -1.3012,
+    45.865,
+    9.6292
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3235",
+   "fma": "FMA8310",
+   "name": "Left eighth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 630,
+   "verts": 4211,
+   "centre": [
+    -7.935,
+    37.132,
+    4.0
+   ],
+   "min": [
+    -13.2308,
+    29.301,
+    -6.1925
+   ],
+   "max": [
+    -1.3,
+    42.972,
+    9.622
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3236",
+   "fma": "FMA8391",
+   "name": "Left ninth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1799,
+   "tris_lod2": 628,
+   "verts": 3805,
+   "centre": [
+    -7.598,
+    34.536,
+    5.077
+   ],
+   "min": [
+    -12.8453,
+    26.845,
+    -3.4852
+   ],
+   "max": [
+    -1.5188,
+    40.376,
+    9.3262
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3239",
+   "fma": "FMA8005",
+   "name": "Left first costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 642,
+   "tris_lod1": 642,
+   "tris_lod2": 642,
+   "verts": 418,
+   "centre": [
+    -4.053,
+    52.85,
+    -3.25
+   ],
+   "min": [
+    -5.6865,
+    51.523,
+    -5.0062
+   ],
+   "max": [
+    -2.0125,
+    53.865,
+    -2.1534
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3242",
+   "fma": "FMA8031",
+   "name": "Left second costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 588,
+   "tris_lod1": 588,
+   "tris_lod2": 588,
+   "verts": 330,
+   "centre": [
+    -2.741,
+    49.801,
+    -6.795
+   ],
+   "min": [
+    -4.8727,
+    48.853,
+    -7.7495
+   ],
+   "max": [
+    -1.0833,
+    50.641,
+    -5.6958
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3245",
+   "fma": "FMA8058",
+   "name": "Left third costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 604,
+   "tris_lod1": 604,
+   "tris_lod2": 604,
+   "verts": 328,
+   "centre": [
+    -3.025,
+    47.013,
+    -8.114
+   ],
+   "min": [
+    -5.1393,
+    46.076,
+    -8.9324
+   ],
+   "max": [
+    -1.3724,
+    47.839,
+    -7.0648
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3248",
+   "fma": "FMA8167",
+   "name": "Left fourth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 658,
+   "tris_lod1": 658,
+   "tris_lod2": 658,
+   "verts": 371,
+   "centre": [
+    -3.606,
+    44.143,
+    -9.116
+   ],
+   "min": [
+    -6.0447,
+    42.944,
+    -9.7827
+   ],
+   "max": [
+    -1.4932,
+    45.397,
+    -8.3536
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3251",
+   "fma": "FMA8112",
+   "name": "Left fifth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 1086,
+   "tris_lod1": 1086,
+   "tris_lod2": 630,
+   "verts": 594,
+   "centre": [
+    -5.077,
+    40.84,
+    -9.834
+   ],
+   "min": [
+    -8.2704,
+    38.997,
+    -10.8288
+   ],
+   "max": [
+    -1.8345,
+    43.364,
+    -8.8535
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3254",
+   "fma": "FMA8221",
+   "name": "Left sixth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 1498,
+   "tris_lod1": 1498,
+   "tris_lod2": 628,
+   "verts": 815,
+   "centre": [
+    -5.446,
+    38.155,
+    -10.048
+   ],
+   "min": [
+    -9.3671,
+    35.594,
+    -11.1411
+   ],
+   "max": [
+    -1.4492,
+    41.568,
+    -8.4382
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3255",
+   "fma": "FMA8275",
+   "name": "Left seventh costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 2314,
+   "tris_lod1": 1800,
+   "tris_lod2": 629,
+   "verts": 1367,
+   "centre": [
+    -5.422,
+    35.805,
+    -9.931
+   ],
+   "min": [
+    -10.9127,
+    32.094,
+    -11.2466
+   ],
+   "max": [
+    -0.3959,
+    40.481,
+    -7.0114
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3330",
+   "fma": "FMA8445",
+   "name": "Right tenth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 3415,
+   "centre": [
+    6.936,
+    31.829,
+    5.264
+   ],
+   "min": [
+    1.6203,
+    24.134,
+    -1.6937
+   ],
+   "max": [
+    12.3018,
+    37.738,
+    8.9431
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3331",
+   "fma": "FMA8531",
+   "name": "Right eleventh rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4866,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 2437,
+   "centre": [
+    6.532,
+    28.747,
+    5.1
+   ],
+   "min": [
+    1.6926,
+    22.644,
+    0.4732
+   ],
+   "max": [
+    11.0723,
+    34.013,
+    8.2828
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3332",
+   "fma": "FMA8533",
+   "name": "Right twelfth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 2818,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 1412,
+   "centre": [
+    4.99,
+    27.275,
+    5.188
+   ],
+   "min": [
+    1.7543,
+    22.97,
+    3.4653
+   ],
+   "max": [
+    8.5903,
+    30.757,
+    7.2798
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3333",
+   "fma": "FMA7875",
+   "name": "Right first costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 676,
+   "tris_lod1": 676,
+   "tris_lod2": 676,
+   "verts": 436,
+   "centre": [
+    3.839,
+    52.833,
+    -3.303
+   ],
+   "min": [
+    1.8842,
+    51.527,
+    -5.0007
+   ],
+   "max": [
+    5.5557,
+    53.862,
+    -2.1381
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3334",
+   "fma": "FMA7857",
+   "name": "Right first rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 3276,
+   "tris_lod1": 1799,
+   "tris_lod2": 630,
+   "verts": 1642,
+   "centre": [
+    4.164,
+    56.375,
+    1.093
+   ],
+   "min": [
+    1.4441,
+    52.843,
+    -2.9674
+   ],
+   "max": [
+    6.9134,
+    58.888,
+    3.6375
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3335",
+   "fma": "FMA7886",
+   "name": "Right second costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 658,
+   "tris_lod1": 658,
+   "tris_lod2": 658,
+   "verts": 383,
+   "centre": [
+    2.61,
+    49.794,
+    -6.787
+   ],
+   "min": [
+    0.9575,
+    48.848,
+    -7.7511
+   ],
+   "max": [
+    4.7557,
+    50.642,
+    -5.6955
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3336",
+   "fma": "FMA7882",
+   "name": "Right second rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 629,
+   "verts": 2861,
+   "centre": [
+    5.387,
+    54.46,
+    0.848
+   ],
+   "min": [
+    1.538,
+    49.191,
+    -6.6407
+   ],
+   "max": [
+    9.6342,
+    57.743,
+    5.0137
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3337",
+   "fma": "FMA7913",
+   "name": "Right third costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 652,
+   "tris_lod1": 652,
+   "tris_lod2": 652,
+   "verts": 386,
+   "centre": [
+    3.058,
+    47.067,
+    -8.043
+   ],
+   "min": [
+    1.2381,
+    46.074,
+    -8.9358
+   ],
+   "max": [
+    5.0094,
+    47.838,
+    -7.0631
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3338",
+   "fma": "FMA7909",
+   "name": "Right third rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 630,
+   "verts": 3634,
+   "centre": [
+    5.964,
+    52.067,
+    1.44
+   ],
+   "min": [
+    1.3354,
+    46.218,
+    -7.8518
+   ],
+   "max": [
+    10.8317,
+    55.437,
+    6.3961
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3339",
+   "fma": "FMA7976",
+   "name": "Right fourth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 694,
+   "tris_lod1": 694,
+   "tris_lod2": 629,
+   "verts": 391,
+   "centre": [
+    3.552,
+    44.106,
+    -9.1
+   ],
+   "min": [
+    1.3641,
+    42.946,
+    -9.7837
+   ],
+   "max": [
+    5.9277,
+    45.396,
+    -8.3414
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3340",
+   "fma": "FMA7957",
+   "name": "Right fourth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 628,
+   "verts": 4435,
+   "centre": [
+    6.982,
+    49.057,
+    1.336
+   ],
+   "min": [
+    1.4342,
+    42.946,
+    -9.1442
+   ],
+   "max": [
+    11.6963,
+    53.375,
+    7.7595
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3341",
+   "fma": "FMA8070",
+   "name": "Right fifth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 1168,
+   "tris_lod1": 1168,
+   "tris_lod2": 630,
+   "verts": 652,
+   "centre": [
+    4.973,
+    40.823,
+    -9.861
+   ],
+   "min": [
+    1.703,
+    38.997,
+    -10.8286
+   ],
+   "max": [
+    8.1536,
+    43.365,
+    -8.8526
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3342",
+   "fma": "FMA8066",
+   "name": "Right fifth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1800,
+   "tris_lod2": 630,
+   "verts": 4910,
+   "centre": [
+    7.481,
+    46.358,
+    2.549
+   ],
+   "min": [
+    1.4644,
+    39.052,
+    -9.6901
+   ],
+   "max": [
+    12.6449,
+    50.972,
+    8.8062
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3343",
+   "fma": "FMA8194",
+   "name": "Right sixth costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 1546,
+   "tris_lod1": 1546,
+   "tris_lod2": 630,
+   "verts": 971,
+   "centre": [
+    5.94,
+    37.841,
+    -9.875
+   ],
+   "min": [
+    1.3196,
+    35.592,
+    -11.1437
+   ],
+   "max": [
+    9.3067,
+    41.565,
+    -8.3959
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3344",
+   "fma": "FMA8175",
+   "name": "Right sixth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1800,
+   "tris_lod2": 629,
+   "verts": 5168,
+   "centre": [
+    8.301,
+    42.908,
+    2.757
+   ],
+   "min": [
+    1.4167,
+    35.627,
+    -9.2755
+   ],
+   "max": [
+    13.3719,
+    48.41,
+    9.7149
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3345",
+   "fma": "FMA8248",
+   "name": "Right seventh costal cartilage",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 2450,
+   "tris_lod1": 1800,
+   "tris_lod2": 628,
+   "verts": 1538,
+   "centre": [
+    5.356,
+    35.833,
+    -9.924
+   ],
+   "min": [
+    -5.0235,
+    32.092,
+    -11.2458
+   ],
+   "max": [
+    10.9279,
+    40.485,
+    -6.9985
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3346",
+   "fma": "FMA8229",
+   "name": "Right seventh rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1800,
+   "tris_lod2": 629,
+   "verts": 5058,
+   "centre": [
+    8.144,
+    40.237,
+    3.655
+   ],
+   "min": [
+    1.302,
+    32.355,
+    -7.9453
+   ],
+   "max": [
+    13.6455,
+    45.867,
+    9.6303
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3347",
+   "fma": "FMA8283",
+   "name": "Right eighth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4500,
+   "tris_lod1": 1799,
+   "tris_lod2": 630,
+   "verts": 4199,
+   "centre": [
+    7.915,
+    37.154,
+    4.02
+   ],
+   "min": [
+    1.3007,
+    29.302,
+    -6.1928
+   ],
+   "max": [
+    13.2338,
+    42.973,
+    9.6226
+   ],
+   "lineage": []
+  },
+  {
+   "id": "FJ3348",
+   "fma": "FMA8364",
+   "name": "Right ninth rib",
+   "group": "context",
+   "material": "context",
+   "circuit": "systemic",
+   "coronary": false,
+   "thoracic_context": true,
+   "tris": 4499,
+   "tris_lod1": 1800,
+   "tris_lod2": 628,
+   "verts": 3808,
+   "centre": [
+    7.459,
+    34.682,
+    5.122
+   ],
+   "min": [
+    1.5195,
+    26.845,
+    -3.4882
+   ],
+   "max": [
+    12.8468,
+    40.377,
+    9.3261
+   ],
+   "lineage": []
   }
  ],
- "supplemental_source": "BodyParts3D 4.0 IS-A 99% polygon reduction; see ATTRIBUTION.txt; manifest pipeline/additional_parts.json"
+ "supplemental_source": "BodyParts3D 4.0 IS-A 99% polygon reduction; see ATTRIBUTION.txt; manifest pipeline/additional_parts.json",
+ "thoracic_context_source": "BodyParts3D 4.0 IS-A; see ATTRIBUTION.txt and pipeline/thoracic_context.json"
 }

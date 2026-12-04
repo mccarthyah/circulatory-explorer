@@ -4,8 +4,8 @@ This is an initial upload pipeline, not a verified App Store submission. It
 builds the Godot 4.7.2 iOS project with Xcode 26.6 on a GitHub-hosted Mac and uploads it to
 App Store Connect. Uploading does not automatically make a build available:
 Apple must process it, and TestFlight tester setup/review may still be needed.
-The current app was designed for mouse/keyboard and controllers; touch navigation
-and iPhone/iPad layout still need real-device work and testing.
+The app includes a touch-oriented layout and navigation for iPhone and iPad.
+Real-device display, safe-area and gesture behavior still need testing.
 
 ## Apple account setup
 
@@ -120,8 +120,8 @@ are not automatically validated by this iOS job.
 Marketing versions must be three non-negative decimal integers without leading
 zeros, e.g. `0.1.0` or `0.2.0`; Apple may impose additional rules on released
 versions. Each execution uses the Unix timestamp in seconds as its numeric build
-number (`CFBundleVersion`), generated after the workflow's concurrency lock is
-acquired. This makes consecutive runs and old-run reruns increase without
+number (`CFBundleVersion`), generated after the upload concurrency lock is
+acquired for TestFlight runs. This makes consecutive runs and old-run reruns increase without
 committing a counter. Builds from another pipeline or machine, or a clock moving
 backwards, could collide or be larger; coordinate other uploaders. GitHub may
 replace a pending run when another is queued, but does not cancel the active run.

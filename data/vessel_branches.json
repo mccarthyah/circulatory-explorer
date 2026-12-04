@@ -1,0 +1,1164 @@
+{
+  "description": "Curated, incomplete proximal-to-distal relationships. For veins these point away from the heart, opposite blood flow. Each edge can denote a descendant rather than an immediate branch. Not a clinical or subject-specific tree.",
+  "sources": [
+    "https://www.ncbi.nlm.nih.gov/sites/books/NBK553123/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK542225/",
+    "https://www.ncbi.nlm.nih.gov/sites/books/NBK482174/",
+    "https://emedicine.medscape.com/article/1898807-overview",
+    "https://www.ncbi.nlm.nih.gov/books/NBK525964/",
+    "https://pressbooks.bccampus.ca/dcbiol11031109/chapter/20-5-circulatory-pathways/",
+    "https://www.ncbi.nlm.nih.gov/sites/books/NBK470522/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK546676/",
+    "https://www.ncbi.nlm.nih.gov/sites/books/NBK544339/",
+    "https://www.ncbi.nlm.nih.gov/sites/books/NBK554574/",
+    "https://ncbi.nlm.nih.gov/books/NBK542295/"
+  ],
+  "nodes": {
+    "FMA10951": {
+      "name": "Inferior vena cava",
+      "group": "vein",
+      "children": [
+        "FMA21388",
+        "FMA21387",
+        "FMA14336",
+        "FMA14335",
+        "FMA14339",
+        "FMA14338",
+        "FMA14340"
+      ]
+    },
+    "FMA13279": {
+      "name": "Left anterior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA13330": {
+      "name": "Right axillary vein",
+      "group": "vein",
+      "children": [
+        "FMA22935",
+        "FMA22948",
+        "FMA22951"
+      ]
+    },
+    "FMA13331": {
+      "name": "Left axillary vein",
+      "group": "vein",
+      "children": [
+        "FMA22936",
+        "FMA22949",
+        "FMA22952"
+      ]
+    },
+    "FMA14335": {
+      "name": "Right renal vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA14336": {
+      "name": "Left renal vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA14338": {
+      "name": "Right hepatic vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA14339": {
+      "name": "Left hepatic vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA14340": {
+      "name": "Middle hepatic vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA14749": {
+      "name": "Superior mesenteric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA14750": {
+      "name": "Inferior mesenteric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA14752": {
+      "name": "Right renal artery",
+      "group": "artery",
+      "children": [
+        "FMA66363"
+      ]
+    },
+    "FMA14753": {
+      "name": "Left renal artery",
+      "group": "artery",
+      "children": [
+        "FMA66364"
+      ]
+    },
+    "FMA14765": {
+      "name": "Right common iliac artery",
+      "group": "artery",
+      "children": [
+        "FMA18806",
+        "FMA18809"
+      ]
+    },
+    "FMA14766": {
+      "name": "Left common iliac artery",
+      "group": "artery",
+      "children": [
+        "FMA18807",
+        "FMA18810"
+      ]
+    },
+    "FMA14768": {
+      "name": "Left gastric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA14771": {
+      "name": "Common hepatic artery",
+      "group": "artery",
+      "children": [
+        "FMA14772",
+        "FMA76574"
+      ]
+    },
+    "FMA14772": {
+      "name": "Hepatic artery proper",
+      "group": "artery",
+      "children": [
+        "FMA70457",
+        "FMA70456"
+      ]
+    },
+    "FMA14773": {
+      "name": "Splenic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA18806": {
+      "name": "Right external iliac artery",
+      "group": "artery",
+      "children": [
+        "FMA70249",
+        "FMA20688"
+      ]
+    },
+    "FMA18807": {
+      "name": "Left external iliac artery",
+      "group": "artery",
+      "children": [
+        "FMA70250",
+        "FMA20689"
+      ]
+    },
+    "FMA18809": {
+      "name": "Right internal iliac artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA18810": {
+      "name": "Left internal iliac artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA18885": {
+      "name": "Right external iliac vein",
+      "group": "vein",
+      "children": [
+        "FMA21188",
+        "FMA21163"
+      ]
+    },
+    "FMA18886": {
+      "name": "Left external iliac vein",
+      "group": "vein",
+      "children": [
+        "FMA21189",
+        "FMA21164"
+      ]
+    },
+    "FMA18887": {
+      "name": "Right internal iliac vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA18888": {
+      "name": "Left internal iliac vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA20688": {
+      "name": "Right inferior epigastric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA20689": {
+      "name": "Left inferior epigastric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA21163": {
+      "name": "Right inferior epigastric vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA21164": {
+      "name": "Left inferior epigastric vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA21188": {
+      "name": "Right femoral vein",
+      "group": "vein",
+      "children": [
+        "FMA44328",
+        "FMA21379",
+        "FMA51042"
+      ]
+    },
+    "FMA21189": {
+      "name": "Left femoral vein",
+      "group": "vein",
+      "children": [
+        "FMA44329",
+        "FMA21380",
+        "FMA51043"
+      ]
+    },
+    "FMA21379": {
+      "name": "Right great saphenous vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA21380": {
+      "name": "Left great saphenous vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA21387": {
+      "name": "Right common iliac vein",
+      "group": "vein",
+      "children": [
+        "FMA18887",
+        "FMA18885"
+      ]
+    },
+    "FMA21388": {
+      "name": "Left common iliac vein",
+      "group": "vein",
+      "children": [
+        "FMA18888",
+        "FMA18886"
+      ]
+    },
+    "FMA22655": {
+      "name": "Right axillary artery",
+      "group": "artery",
+      "children": [
+        "FMA22691",
+        "FMA22678",
+        "FMA22675",
+        "FMA22682",
+        "FMA22685",
+        "FMA66563"
+      ]
+    },
+    "FMA22656": {
+      "name": "Left axillary artery",
+      "group": "artery",
+      "children": [
+        "FMA22692",
+        "FMA22679",
+        "FMA22676",
+        "FMA22683",
+        "FMA22687",
+        "FMA66564"
+      ]
+    },
+    "FMA22675": {
+      "name": "Right lateral thoracic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22676": {
+      "name": "Left lateral thoracic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22678": {
+      "name": "Right subscapular artery",
+      "group": "artery",
+      "children": [
+        "FMA23180"
+      ]
+    },
+    "FMA22679": {
+      "name": "Left subscapular artery",
+      "group": "artery",
+      "children": [
+        "FMA23181"
+      ]
+    },
+    "FMA22682": {
+      "name": "Right anterior circumflex humeral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22683": {
+      "name": "Left anterior circumflex humeral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22685": {
+      "name": "Right posterior circumflex humeral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22687": {
+      "name": "Left posterior circumflex humeral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22691": {
+      "name": "Right brachial artery",
+      "group": "artery",
+      "children": [
+        "FMA22733",
+        "FMA22797",
+        "FMA22696",
+        "FMA22707",
+        "FMA22712"
+      ]
+    },
+    "FMA22692": {
+      "name": "Left brachial artery",
+      "group": "artery",
+      "children": [
+        "FMA22734",
+        "FMA22798",
+        "FMA22697",
+        "FMA22708",
+        "FMA22713"
+      ]
+    },
+    "FMA22696": {
+      "name": "Right deep brachial artery",
+      "group": "artery",
+      "children": [
+        "FMA23124",
+        "FMA23126"
+      ]
+    },
+    "FMA22697": {
+      "name": "Left deep brachial artery",
+      "group": "artery",
+      "children": [
+        "FMA23125",
+        "FMA23127"
+      ]
+    },
+    "FMA22707": {
+      "name": "Right superior ulnar collateral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22708": {
+      "name": "Left superior ulnar collateral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22712": {
+      "name": "Right inferior ulnar collateral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22713": {
+      "name": "Left inferior ulnar collateral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22733": {
+      "name": "Right radial artery",
+      "group": "artery",
+      "children": [
+        "FMA22764",
+        "FMA22772"
+      ]
+    },
+    "FMA22734": {
+      "name": "Left radial artery",
+      "group": "artery",
+      "children": [
+        "FMA22766",
+        "FMA22773"
+      ]
+    },
+    "FMA22764": {
+      "name": "Right radial recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22766": {
+      "name": "Left radial recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22772": {
+      "name": "Dorsal carpal branch of right radial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22773": {
+      "name": "Dorsal carpal branch of left radial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22797": {
+      "name": "Right ulnar artery",
+      "group": "artery",
+      "children": [
+        "FMA22801",
+        "FMA22804",
+        "FMA22821",
+        "FMA22807"
+      ]
+    },
+    "FMA22798": {
+      "name": "Left ulnar artery",
+      "group": "artery",
+      "children": [
+        "FMA22802",
+        "FMA22805",
+        "FMA22822",
+        "FMA22808"
+      ]
+    },
+    "FMA22801": {
+      "name": "Right anterior ulnar recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22802": {
+      "name": "Left anterior ulnar recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22804": {
+      "name": "Right posterior ulnar recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22805": {
+      "name": "Left posterior ulnar recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22807": {
+      "name": "Right common interosseous artery",
+      "group": "artery",
+      "children": [
+        "FMA22812"
+      ]
+    },
+    "FMA22808": {
+      "name": "Left common interosseous artery",
+      "group": "artery",
+      "children": [
+        "FMA22813"
+      ]
+    },
+    "FMA22812": {
+      "name": "Right anterior interosseous artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22813": {
+      "name": "Left anterior interosseous artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22821": {
+      "name": "Right dorsal carpal branch of ulnar artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22822": {
+      "name": "Left dorsal carpal branch of ulnar artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA22935": {
+      "name": "Right medial brachial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA22936": {
+      "name": "Left medial brachial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA22948": {
+      "name": "Right radial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA22949": {
+      "name": "Left radial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA22951": {
+      "name": "Right ulnar vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA22952": {
+      "name": "Left ulnar vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA23124": {
+      "name": "Middle collateral branch of right deep brachial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA23125": {
+      "name": "Middle collateral branch of left deep brachial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA23126": {
+      "name": "Radial collateral branch of right deep brachial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA23127": {
+      "name": "Radial collateral branch of left deep brachial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA23180": {
+      "name": "Right circumflex scapular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA23181": {
+      "name": "Left circumflex scapular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3736": {
+      "name": "Ascending aorta",
+      "group": "artery",
+      "children": [
+        "FMA3768",
+        "FMA3855",
+        "FMA3802"
+      ]
+    },
+    "FMA3768": {
+      "name": "Arch of aorta",
+      "group": "artery",
+      "children": [
+        "FMA3932",
+        "FMA4058",
+        "FMA4694",
+        "FMA3784"
+      ]
+    },
+    "FMA3784": {
+      "name": "Descending aorta",
+      "group": "artery",
+      "children": [
+        "FMA87217"
+      ]
+    },
+    "FMA3789": {
+      "name": "Abdominal aorta",
+      "group": "artery",
+      "children": [
+        "FMA50737",
+        "FMA14749",
+        "FMA66358",
+        "FMA14750",
+        "FMA14753",
+        "FMA14752",
+        "FMA14766",
+        "FMA14765"
+      ]
+    },
+    "FMA3802": {
+      "name": "Trunk of right coronary artery",
+      "group": "artery",
+      "children": [
+        "FMA3818",
+        "FMA3840",
+        "FMA3815",
+        "FMA3837"
+      ]
+    },
+    "FMA3815": {
+      "name": "First anterior ventricular branch of right coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3818": {
+      "name": "Marginal branch of right coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3837": {
+      "name": "First posterior ventricular branch of right coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3840": {
+      "name": "Posterior interventricular branch of right coronary artery",
+      "group": "artery",
+      "children": [
+        "FMA3847",
+        "FMA3848"
+      ]
+    },
+    "FMA3847": {
+      "name": "First septal branch of right posterior interventricular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3848": {
+      "name": "Second septal branch of right posterior interventricular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3855": {
+      "name": "Trunk of left coronary artery",
+      "group": "artery",
+      "children": [
+        "FMA74912",
+        "FMA3895"
+      ]
+    },
+    "FMA3860": {
+      "name": "Diagonal branch of anterior descending branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3868": {
+      "name": "Conus branch of anterior interventricular branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3872": {
+      "name": "First right anterior branch of anterior interventricular branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3874": {
+      "name": "Second right anterior branch of anterior interventricular branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3876": {
+      "name": "Third right anterior branch of anterior interventricular branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3892": {
+      "name": "Septal branch of anterior interventricular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3895": {
+      "name": "Circumflex branch of left coronary artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3932": {
+      "name": "Brachiocephalic artery",
+      "group": "artery",
+      "children": [
+        "FMA3941",
+        "FMA3953"
+      ]
+    },
+    "FMA3941": {
+      "name": "Right common carotid artery",
+      "group": "artery",
+      "children": [
+        "FMA3949"
+      ]
+    },
+    "FMA3949": {
+      "name": "Right internal carotid artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3953": {
+      "name": "Right subclavian artery",
+      "group": "artery",
+      "children": [
+        "FMA22655",
+        "FMA3958",
+        "FMA3969"
+      ]
+    },
+    "FMA3958": {
+      "name": "Right vertebral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA3969": {
+      "name": "Right internal thoracic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA4058": {
+      "name": "Left common carotid artery",
+      "group": "artery",
+      "children": [
+        "FMA4062"
+      ]
+    },
+    "FMA4062": {
+      "name": "Left internal carotid artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA4066": {
+      "name": "Left vertebral artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA4068": {
+      "name": "Left internal thoracic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA43896": {
+      "name": "Right anterior tibial artery",
+      "group": "artery",
+      "children": [
+        "FMA43907"
+      ]
+    },
+    "FMA43897": {
+      "name": "Left anterior tibial artery",
+      "group": "artery",
+      "children": [
+        "FMA43908"
+      ]
+    },
+    "FMA43898": {
+      "name": "Right posterior tibial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA43899": {
+      "name": "Left posterior tibial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA43907": {
+      "name": "Right anterior tibial recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA43908": {
+      "name": "Left anterior tibial recurrent artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA44328": {
+      "name": "Right popliteal vein",
+      "group": "vein",
+      "children": [
+        "FMA44336",
+        "FMA44338",
+        "FMA44334"
+      ]
+    },
+    "FMA44329": {
+      "name": "Left popliteal vein",
+      "group": "vein",
+      "children": [
+        "FMA44337",
+        "FMA44339",
+        "FMA44335"
+      ]
+    },
+    "FMA44334": {
+      "name": "Right small saphenous vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA44335": {
+      "name": "Left small saphenous vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA44336": {
+      "name": "Right anterior tibial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA44337": {
+      "name": "Left anterior tibial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA44338": {
+      "name": "Right posterior tibial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA44339": {
+      "name": "Left posterior tibial vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA4694": {
+      "name": "Left subclavian artery",
+      "group": "artery",
+      "children": [
+        "FMA22656",
+        "FMA4066",
+        "FMA4068"
+      ]
+    },
+    "FMA4720": {
+      "name": "Superior vena cava",
+      "group": "vein",
+      "children": [
+        "FMA4761",
+        "FMA4751"
+      ]
+    },
+    "FMA4751": {
+      "name": "Right brachiocephalic vein",
+      "group": "vein",
+      "children": [
+        "FMA4755"
+      ]
+    },
+    "FMA4755": {
+      "name": "Right subclavian vein",
+      "group": "vein",
+      "children": [
+        "FMA13330"
+      ]
+    },
+    "FMA4761": {
+      "name": "Left brachiocephalic vein",
+      "group": "vein",
+      "children": [
+        "FMA4763"
+      ]
+    },
+    "FMA4763": {
+      "name": "Left subclavian vein",
+      "group": "vein",
+      "children": [
+        "FMA13331"
+      ]
+    },
+    "FMA50737": {
+      "name": "Celiac artery",
+      "group": "artery",
+      "children": [
+        "FMA14771",
+        "FMA14768",
+        "FMA14773"
+      ]
+    },
+    "FMA50872": {
+      "name": "Right pulmonary artery",
+      "group": "artery",
+      "children": [
+        "FMA68197",
+        "FMA8620",
+        "FMA68662",
+        "FMA68665",
+        "FMA68670",
+        "FMA68673",
+        "FMA68728",
+        "FMA68723",
+        "FMA68725",
+        "FMA68738",
+        "FMA68741",
+        "FMA68735",
+        "FMA68706",
+        "FMA68709"
+      ]
+    },
+    "FMA50873": {
+      "name": "Left pulmonary artery",
+      "group": "artery",
+      "children": [
+        "FMA8645",
+        "FMA13279",
+        "FMA8634",
+        "FMA8646",
+        "FMA8644",
+        "FMA8647",
+        "FMA8635",
+        "FMA8642",
+        "FMA8640",
+        "FMA8639"
+      ]
+    },
+    "FMA51042": {
+      "name": "Right deep femoral vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA51043": {
+      "name": "Left deep femoral vein",
+      "group": "vein",
+      "children": []
+    },
+    "FMA66358": {
+      "name": "Trunk of superior mesenteric artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA66363": {
+      "name": "Trunk of right renal artery",
+      "group": "artery",
+      "children": [
+        "FMA70486",
+        "FMA70489"
+      ]
+    },
+    "FMA66364": {
+      "name": "Trunk of left renal artery",
+      "group": "artery",
+      "children": [
+        "FMA70487",
+        "FMA70490"
+      ]
+    },
+    "FMA66563": {
+      "name": "Trunk of right thoraco-acromial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA66564": {
+      "name": "Trunk of left thoraco-acromial artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68197": {
+      "name": "Right upper lobar artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68662": {
+      "name": "Apical part of right apical segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68665": {
+      "name": "Anterior part of right apical segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68670": {
+      "name": "Apical part of right posterior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68673": {
+      "name": "Posterior part of right posterior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68706": {
+      "name": "Medial branch of right superior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68709": {
+      "name": "Superior branch of right superior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68723": {
+      "name": "Basal branch of right anterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68725": {
+      "name": "Lateral branch of right anterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68728": {
+      "name": "Lateral branch of right lateral basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68735": {
+      "name": "Accessory subsuperior branch of right posterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68738": {
+      "name": "Laterobasal branch of right posterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA68741": {
+      "name": "Mediobasal branch of right posterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70249": {
+      "name": "Right femoral artery",
+      "group": "artery",
+      "children": [
+        "FMA77380"
+      ]
+    },
+    "FMA70250": {
+      "name": "Left femoral artery",
+      "group": "artery",
+      "children": [
+        "FMA77381"
+      ]
+    },
+    "FMA70456": {
+      "name": "Trunk of right hepatic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70457": {
+      "name": "Trunk of left hepatic artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70486": {
+      "name": "Anterior division of right renal artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70487": {
+      "name": "Anterior division of left renal artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70489": {
+      "name": "Posterior division of right renal artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA70490": {
+      "name": "Posterior division of left renal artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA74912": {
+      "name": "Trunk of anterior interventricular branch of left coronary artery",
+      "group": "artery",
+      "children": [
+        "FMA3860",
+        "FMA3892",
+        "FMA3868",
+        "FMA3872",
+        "FMA3874",
+        "FMA3876"
+      ]
+    },
+    "FMA76574": {
+      "name": "Trunk of gastroduodenal artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA77380": {
+      "name": "Right popliteal artery",
+      "group": "artery",
+      "children": [
+        "FMA43896",
+        "FMA43898"
+      ]
+    },
+    "FMA77381": {
+      "name": "Left popliteal artery",
+      "group": "artery",
+      "children": [
+        "FMA43897",
+        "FMA43899"
+      ]
+    },
+    "FMA8612": {
+      "name": "Pulmonary trunk",
+      "group": "artery",
+      "children": [
+        "FMA50873",
+        "FMA50872"
+      ]
+    },
+    "FMA8620": {
+      "name": "Right anterior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8634": {
+      "name": "Left apical segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8635": {
+      "name": "Left posterior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8639": {
+      "name": "Superior lingular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8640": {
+      "name": "Inferior lingular artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8642": {
+      "name": "Left superior segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8644": {
+      "name": "Left medial basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8645": {
+      "name": "Left anterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8646": {
+      "name": "Left lateral basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA8647": {
+      "name": "Left posterior basal segmental artery",
+      "group": "artery",
+      "children": []
+    },
+    "FMA87217": {
+      "name": "Descending thoracic aorta",
+      "group": "artery",
+      "children": [
+        "FMA3789"
+      ]
+    }
+  }
+}

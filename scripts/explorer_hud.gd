@@ -14,6 +14,8 @@ signal context_toggled(on: bool)
 signal labels_toggled(on: bool)
 signal extended_toggled(on: bool)
 signal part_visibility_requested(id: String)
+signal hide_branch_requested(id: String)
+signal undo_branch_requested()
 signal show_all_requested()
 signal undo_box_requested()
 signal preset_save_requested(name: String, overwrite: bool)
@@ -25,6 +27,12 @@ signal pause_toggled()
 signal quality_changed(quality: String)
 signal render_scale_changed(scale: float)
 signal station_step(direction: int)
+signal reset_requested()
+
+const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
+const MOBILE_ITEM_LIST := preload("res://scripts/mobile_item_list.gd")
+const MOBILE_SLIDER := preload("res://scripts/mobile_slider.gd")
+const MOBILE_RICH_TEXT := preload("res://scripts/mobile_rich_text.gd")
 
 const TEXT := Color(0.94, 0.95, 0.97)
 const DIM := Color(0.63, 0.68, 0.77)
@@ -52,6 +60,10 @@ var meta_label: Label
 var lineage_label: Label
 var fly_button: Button
 var visibility_button: Button
+var branch_button: Button
+var branch_note: Label
+var undo_branch_detail_button: Button
+var undo_branch_button: Button
 var part_opacity_slider: HSlider
 var part_opacity_label: Label
 var z_organs_check: CheckBox
@@ -85,20 +97,42 @@ var _list_ids: Array = []
 var _mode := "free"
 var _current_id := ""
 var panel_visible := true
+var mobile := false
+var mobile_controls_button: Button
+var mobile_pause_button: Button
+var mobile_hint: PanelContainer
+var mobile_header: BoxContainer
+var mobile_modes: BoxContainer
+var mobile_title: Label
+var mobile_controls_scroll: ScrollContainer
+var controls_scroll: ScrollContainer
+var controls_tabs: Dictionary = {}
+var controls_pages: Dictionary = {}
+var controls_active := "find"
+var mobile_reset_button: Button
+var mobile_info_scroll: ScrollContainer
+var mobile_landscape := false
 
 
 func _ready() -> void:
+	mobile = MOBILE_UI.enabled()
 	layer = 10
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	if mobile:
+		_apply_safe_area()
+		get_viewport().size_changed.connect(_apply_safe_area)
+		root.resized.connect(_layout_mobile)
 
 	_build_vignette()
 	_build_top_bar()
 	_build_left_panel()
 	_build_info_panel()
 	_build_caption()
+	if mobile:
+		_build_mobile_hint()
 	_build_fade()
 	_build_loading()
 
@@ -124,6 +158,54 @@ func _ready() -> void:
 	set_caption_visible(false)
 	show_info(false)
 	set_vignette(false)
+	if mobile:
+		MOBILE_UI.enlarge_controls(root)
+		MOBILE_UI.configure_scroll(mobile_controls_scroll)
+		MOBILE_UI.configure_scroll(mobile_info_scroll)
+		left_panel.visible = false
+		_layout_mobile()
+		_update_mobile_hint()
+
+
+func _apply_safe_area() -> void:
+	if root != null:
+		MOBILE_UI.inset_full_rect(root)
+
+
+# Rearrange the actual controls, not just their text alignment: the landscape
+# rail stays on the left and the drawer opens beside it, leaving the model visible.
+func _layout_mobile() -> void:
+	if not mobile or mobile_header == null or left_panel == null or info_panel == null or caption_panel == null:
+		return
+	mobile_landscape = root.size.x > root.size.y
+	mobile_header.vertical = mobile_landscape
+	mobile_modes.vertical = mobile_landscape
+	mobile_title.visible = not mobile_landscape
+	if mobile_landscape:
+		top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		top_bar.offset_left = 8
+		top_bar.offset_top = 8
+		top_bar.offset_right = 150
+		for panel in [left_panel, info_panel]:
+			panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+			panel.offset_left = 158
+			panel.offset_right = 488
+			panel.offset_top = 8
+			panel.offset_bottom = -8
+	else:
+		top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		top_bar.offset_left = 8
+		top_bar.offset_right = -8
+		top_bar.offset_top = 8
+		for panel in [left_panel, info_panel]:
+			panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			panel.offset_left = 8
+			panel.offset_right = -8
+			panel.offset_top = 136
+			panel.offset_bottom = -8
+	caption_panel.offset_left = 158 if mobile_landscape else 8
+	if mobile_hint != null:
+		mobile_hint.offset_left = 158 if mobile_landscape else 8
 
 
 # --------------------------------------------------------------------- widgets
@@ -228,6 +310,9 @@ func _build_vignette() -> void:
 
 
 func _build_top_bar() -> void:
+	if mobile:
+		_build_mobile_top_bar()
+		return
 	top_bar = _panel(0.90)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 16
@@ -271,6 +356,81 @@ func _build_top_bar() -> void:
 	row.add_child(status_label)
 
 
+func _build_mobile_top_bar() -> void:
+	top_bar = _panel(0.95)
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 8
+	top_bar.offset_right = -8
+	top_bar.offset_top = 8
+	root.add_child(top_bar)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	top_bar.add_child(col)
+	var row := BoxContainer.new()
+	mobile_header = row
+	row.add_theme_constant_override("separation", 6)
+	col.add_child(row)
+	var menu_button := Button.new()
+	menu_button.text = "Menu"
+	menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	row.add_child(menu_button)
+	var title := _label("AnatoVue", 18, TEXT)
+	mobile_title = title
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(title)
+	mobile_controls_button = Button.new()
+	mobile_controls_button.text = "Controls"
+	mobile_controls_button.pressed.connect(_toggle_mobile_controls)
+	row.add_child(mobile_controls_button)
+	var modes := BoxContainer.new()
+	mobile_modes = modes
+	modes.add_theme_constant_override("separation", 4)
+	for entry in [["Explore", "free"], ["Tour", "tour"], ["Inside", "interior"]]:
+		var button := _mode_button(entry[0], entry[1])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		modes.add_child(button)
+	col.add_child(modes)
+	# These labels remain available to the rest of the HUD API, but the
+	# desktop status line does not fit a phone's navigation bar.
+	subtitle_label = _label("", 11, DIM)
+	status_label = _label("", 11, DIM)
+	subtitle_label.visible = false
+	status_label.visible = false
+	col.add_child(subtitle_label)
+	col.add_child(status_label)
+
+
+func _toggle_mobile_controls() -> void:
+	left_panel.visible = not left_panel.visible
+	mobile_controls_button.text = "Close" if left_panel.visible else "Controls"
+	if left_panel.visible:
+		info_panel.visible = false
+	_update_mobile_hint()
+
+
+func _tab_style(active: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.25, 0.27) if active else Color(0.07, 0.09, 0.12)
+	style.border_color = Color(0.28, 0.55, 0.54) if active else Color(0.14, 0.19, 0.22)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(7)
+	style.set_content_margin_all(5)
+	return style
+
+
+func select_controls_tab(key: String) -> void:
+	if not controls_pages.has(key):
+		return
+	controls_active = key
+	for name in controls_pages:
+		controls_pages[name].visible = name == key
+		controls_tabs[name].set_pressed_no_signal(name == key)
+	if controls_scroll != null:
+		controls_scroll.scroll_vertical = 0
+
+
 func _build_left_panel() -> void:
 	left_panel = _panel()
 	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -279,17 +439,72 @@ func _build_left_panel() -> void:
 	left_panel.offset_top = 92
 	left_panel.offset_bottom = -16
 	left_panel.custom_minimum_size = Vector2(290, 0)
+	if mobile:
+		left_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		left_panel.offset_left = 8
+		left_panel.offset_right = -8
+		left_panel.offset_top = 136
+		left_panel.offset_bottom = -8
 	left_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(left_panel)
 
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 10)
+	left_panel.add_child(shell)
+	var heading := _label("EXPLORE", 12, Color(0.55, 0.76, 0.82))
+	shell.add_child(heading)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 3)
+	shell.add_child(tabs)
+	for tab in [["find", "Find"], ["layers", "Layers"], ["saved", "Saved"], ["settings", "Settings"]]:
+		var key := String(tab[0])
+		var button := Button.new()
+		button.text = String(tab[1])
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 12 if not mobile else 16)
+		button.custom_minimum_size.y = 36 if not mobile else 44
+		button.add_theme_stylebox_override("normal", _tab_style(false))
+		button.add_theme_stylebox_override("hover", _tab_style(true))
+		button.add_theme_stylebox_override("pressed", _tab_style(true))
+		button.add_theme_stylebox_override("focus", _tab_style(true))
+		button.pressed.connect(func() -> void: select_controls_tab(key))
+		tabs.add_child(button)
+		controls_tabs[key] = button
 	var scroll := ScrollContainer.new()
+	controls_scroll = scroll
+	if mobile:
+		mobile_controls_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left_panel.add_child(scroll)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 8)
-	scroll.add_child(col)
-
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.add_child(scroll)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(pages)
+	for key in ["find", "layers", "saved", "settings"]:
+		var page := VBoxContainer.new()
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_theme_constant_override("separation", 10)
+		pages.add_child(page)
+		controls_pages[key] = page
+	var col: VBoxContainer = controls_pages["find"]
+	if mobile:
+		var touch_help := _label("Drag to orbit · Pinch to zoom · Two fingers to pan · Tap to inspect", 16, TEXT)
+		touch_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(touch_help)
+		var reset_button := Button.new()
+		mobile_reset_button = reset_button
+		reset_button.text = "Reset view"
+		reset_button.pressed.connect(func() -> void:
+			left_panel.visible = false
+			mobile_controls_button.text = "Controls"
+			_update_mobile_hint()
+			reset_requested.emit())
+		col.add_child(reset_button)
+		credits_button = Button.new()
+		credits_button.text = "Credits and data licenses"
+		credits_button.pressed.connect(func() -> void: credits_requested.emit())
+		controls_pages["settings"].add_child(credits_button)
 	col.add_child(_section("FIND A STRUCTURE"))
 	search_box = LineEdit.new()
 	search_box.placeholder_text = "search  e.g. aorta, FMA3734"
@@ -298,17 +513,19 @@ func _build_left_panel() -> void:
 	search_box.text_changed.connect(func(t: String) -> void: search_changed.emit(t))
 	col.add_child(search_box)
 
-	list = ItemList.new()
+	list = MOBILE_ITEM_LIST.new() if mobile else ItemList.new()
 	list.custom_minimum_size = Vector2(0, 196)
 	list.add_theme_font_size_override("font_size", 12)
+	if mobile:
+		list.add_theme_constant_override("v_separation", 16)
 	list.allow_reselect = true
 	list.item_selected.connect(func(i: int) -> void:
 		if i >= 0 and i < _list_ids.size():
 			part_picked.emit(_list_ids[i]))
 	col.add_child(list)
 
-	col.add_child(HSeparator.new())
-	col.add_child(_section("VISIBILITY"))
+	col = controls_pages["layers"]
+	col.add_child(_section("LAYERS & OPACITY"))
 	_add_slider(col, "arteries", "Arteries", ACCENT_A, 1.0)
 	_add_slider(col, "veins", "Veins", ACCENT_V, 1.0)
 	_add_slider(col, "heart", "Heart", ACCENT_H, 1.0)
@@ -327,7 +544,7 @@ func _build_left_panel() -> void:
 	col.add_child(hra_heart_check)
 
 	context_check = CheckBox.new()
-	context_check.text = "Show BodyParts3D context   B"
+	context_check.text = "Show body / bones / organs" if mobile else "Show body / bones / organs   B"
 	context_check.button_pressed = true
 	context_check.add_theme_font_size_override("font_size", 12)
 	context_check.add_theme_color_override("font_color", TEXT)
@@ -350,12 +567,19 @@ func _build_left_panel() -> void:
 	labels_check.toggled.connect(func(on: bool) -> void: labels_toggled.emit(on))
 	col.add_child(labels_check)
 
+	col = controls_pages["saved"]
+	col.add_child(_section("HIDDEN STRUCTURES"))
 	show_all_button = Button.new()
 	show_all_button.text = "Restore hidden structures"
 	show_all_button.tooltip_text = "Restores individually hidden structures; layer visibility and opacity are unchanged."
 	show_all_button.add_theme_font_size_override("font_size", 12)
 	show_all_button.pressed.connect(func() -> void: show_all_requested.emit())
 	col.add_child(show_all_button)
+	undo_branch_button = Button.new()
+	undo_branch_button.text = "Undo last branch hide"
+	undo_branch_button.disabled = true
+	undo_branch_button.pressed.connect(func() -> void: undo_branch_requested.emit())
+	col.add_child(undo_branch_button)
 	undo_box_button = Button.new()
 	undo_box_button.text = "Undo last box hide   Ctrl+Z"
 	undo_box_button.disabled = true
@@ -363,6 +587,8 @@ func _build_left_panel() -> void:
 	col.add_child(undo_box_button)
 	var box_help := _label("Shift + drag: hide all intersecting vessels, including behind others. Esc cancels.", 10, DIM)
 	box_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box_help.visible = not mobile
+	undo_box_button.visible = not mobile
 	col.add_child(box_help)
 
 	col.add_child(_label("Hidden structure saves · this view", 12, TEXT))
@@ -406,7 +632,7 @@ func _build_left_panel() -> void:
 		elif _pending_action == "delete":
 			preset_delete_requested.emit(_pending_name))
 
-	col.add_child(HSeparator.new())
+	col = controls_pages["settings"]
 	col.add_child(_section("GRAPHICS"))
 	var qrow := HBoxContainer.new()
 	qrow.add_theme_constant_override("separation", 8)
@@ -449,10 +675,13 @@ func _build_left_panel() -> void:
 			10, Color(0.52, 0.57, 0.66))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(262, 0)
+	help.visible = not mobile
 	col.add_child(help)
+	select_controls_tab("find")
 	var pad_help := _label("Controller: Start = menu  ·  Y = mode  ·  A = inspect/pause", 10, Color(0.52, 0.57, 0.66))
 	pad_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pad_help.custom_minimum_size = Vector2(262, 0)
+	pad_help.visible = not mobile
 	col.add_child(pad_help)
 
 
@@ -472,7 +701,7 @@ func _add_slider(parent: Control, bucket: String, caption: String, tint: Color, 
 	head.add_child(pct)
 	row.add_child(head)
 
-	var slider := HSlider.new()
+	var slider: HSlider = MOBILE_SLIDER.new() if mobile else HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.01
@@ -492,12 +721,32 @@ func _build_info_panel() -> void:
 	info_panel.offset_left = -358
 	info_panel.offset_right = -16
 	info_panel.offset_top = 92
+	if mobile:
+		info_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		info_panel.offset_left = 8
+		info_panel.offset_right = -8
+		info_panel.offset_top = 136
+		info_panel.offset_bottom = -8
 	info_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(info_panel)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 7)
-	info_panel.add_child(col)
+	if mobile:
+		var scroll := ScrollContainer.new()
+		mobile_info_scroll = scroll
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		info_panel.add_child(scroll)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(col)
+		var close := Button.new()
+		close.text = "Close details"
+		close.pressed.connect(func() -> void:
+			info_panel.visible = false
+			_update_mobile_hint())
+		col.add_child(close)
+	else:
+		info_panel.add_child(col)
 
 	col.add_child(_section("INSPECTING"))
 	name_label = _label("", 18, TEXT)
@@ -528,9 +777,24 @@ func _build_info_panel() -> void:
 		if _current_id != "":
 			part_visibility_requested.emit(_current_id))
 	col.add_child(visibility_button)
+	branch_button = Button.new()
+	branch_button.text = "Hide mapped branch"
+	branch_button.tooltip_text = "Hides the selected vessel and only mapped downstream structures in this view, including unloaded extras. The map is incomplete."
+	branch_button.pressed.connect(func() -> void:
+		if not _current_id.is_empty():
+			hide_branch_requested.emit(_current_id))
+	col.add_child(branch_button)
+	branch_note = _label("", 11, DIM)
+	branch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(branch_note)
+	undo_branch_detail_button = Button.new()
+	undo_branch_detail_button.text = "Undo last branch hide"
+	undo_branch_detail_button.disabled = true
+	undo_branch_detail_button.pressed.connect(func() -> void: undo_branch_requested.emit())
+	col.add_child(undo_branch_detail_button)
 	part_opacity_label = _label("Structure opacity: 100%", 12, TEXT)
 	col.add_child(part_opacity_label)
-	part_opacity_slider = HSlider.new()
+	part_opacity_slider = MOBILE_SLIDER.new() if mobile else HSlider.new()
 	part_opacity_slider.min_value = 0.0
 	part_opacity_slider.max_value = 1.0
 	part_opacity_slider.step = 0.01
@@ -550,6 +814,12 @@ func _build_caption() -> void:
 	caption_panel.offset_right = 470
 	caption_panel.offset_bottom = -16
 	caption_panel.offset_top = -16
+	if mobile:
+		caption_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		caption_panel.offset_left = 8
+		caption_panel.offset_right = -8
+		caption_panel.offset_top = -8
+		caption_panel.offset_bottom = -8
 	caption_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	caption_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(caption_panel)
@@ -566,11 +836,11 @@ func _build_caption() -> void:
 	head.add_child(caption_index)
 	col.add_child(head)
 
-	caption_text = RichTextLabel.new()
+	caption_text = MOBILE_RICH_TEXT.new() if mobile else RichTextLabel.new()
 	caption_text.bbcode_enabled = true
-	caption_text.fit_content = true
-	caption_text.scroll_active = false
-	caption_text.custom_minimum_size = Vector2(0, 38)
+	caption_text.fit_content = not mobile
+	caption_text.scroll_active = mobile
+	caption_text.custom_minimum_size = Vector2(0, 72 if mobile else 38)
 	caption_text.add_theme_font_size_override("normal_font_size", 13)
 	caption_text.add_theme_color_override("default_color", Color(0.82, 0.86, 0.92))
 	col.add_child(caption_text)
@@ -589,6 +859,45 @@ func _build_caption() -> void:
 	fg.set_corner_radius_all(2)
 	progress_bar.add_theme_stylebox_override("fill", fg)
 	col.add_child(progress_bar)
+	if mobile:
+		var row := HBoxContainer.new()
+		for entry in [["Previous", -1], ["Pause", 0], ["Next", 1]]:
+			var b := Button.new()
+			b.text = entry[0]
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if entry[1] == 0:
+				mobile_pause_button = b
+				b.pressed.connect(func() -> void: pause_toggled.emit())
+			else:
+				b.pressed.connect(_request_station.bind(int(entry[1])))
+			row.add_child(b)
+		col.add_child(row)
+
+
+func _build_mobile_hint() -> void:
+	mobile_hint = _panel(0.82)
+	mobile_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mobile_hint.offset_left = 8
+	mobile_hint.offset_right = -8
+	mobile_hint.offset_top = -8
+	mobile_hint.offset_bottom = -8
+	mobile_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	mobile_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := _label("Drag to orbit  ·  Pinch to zoom  ·  Tap to inspect", 16, TEXT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_hint.add_child(text)
+	root.add_child(mobile_hint)
+
+
+func _update_mobile_hint() -> void:
+	if mobile_hint != null:
+		mobile_hint.visible = _mode == "free" and not left_panel.visible and not info_panel.visible
+
+
+func _request_station(direction: int) -> void:
+	station_step.emit(direction)
 
 
 func _build_fade() -> void:
@@ -619,6 +928,7 @@ func set_mode(mode: String) -> void:
 	crosshair.visible = mode == "free"
 	set_caption_visible(mode != "free")
 	set_vignette(mode == "interior")
+	_update_mobile_hint()
 
 
 func current_mode() -> String:
@@ -637,14 +947,8 @@ func set_regional_view(regional: bool) -> void:
 	mode_buttons["interior"].disabled = regional
 	mode_buttons["tour"].tooltip_text = "Available in All anatomy" if regional else ""
 	mode_buttons["interior"].tooltip_text = "Available in All anatomy" if regional else ""
-	context_check.disabled = regional
-	context_check.tooltip_text = "Body context is available in All anatomy" if regional else ""
-	sliders["context"].editable = not regional
-	hra_heart_check.disabled = regional
-	sliders["hra_heart"].editable = not regional
-	z_organs_check.disabled = regional
-	sliders["z_organs"].editable = not regional
-	z_organs_check.tooltip_text = "Available in All anatomy; approximate comparison, not clinically aligned."
+	context_check.tooltip_text = "Loads the full BodyParts3D body context, including bones and some organs."
+	z_organs_check.tooltip_text = "Loads comparison organs; approximate alignment, not clinical."
 
 
 func set_graphics_locked(locked: bool) -> void:
@@ -694,6 +998,10 @@ func populate(matches: Array) -> void:
 
 func show_info(on: bool) -> void:
 	info_panel.visible = on and panel_visible
+	if mobile and on and left_panel.visible:
+		left_panel.visible = false
+		mobile_controls_button.text = "Controls"
+	_update_mobile_hint()
 
 
 func show_part(part: Dictionary) -> void:
@@ -705,6 +1013,14 @@ func show_part(part: Dictionary) -> void:
 	part_opacity_slider.set_value_no_signal(factor)
 	part_opacity_label.text = "Structure opacity: %d%%" % roundi(factor * 100.0)
 	visibility_button.text = "Show this structure" if bool(part.get("hidden", false)) else "Hide this structure"
+	var is_vessel := String(part.get("group", "")) in ["artery", "vein"]
+	var mapped_count := int(part.get("branch_count", 0))
+	var hide_count := int(part.get("branch_hide_count", 0))
+	branch_button.visible = is_vessel
+	branch_note.visible = is_vessel
+	branch_button.disabled = mapped_count == 0 or hide_count == 0
+	branch_button.text = "Hide mapped branch (%d)" % hide_count
+	branch_note.text = ("%d mapped downstream structures here. Map is incomplete; includes unloaded extras." % mapped_count) if mapped_count > 0 else "No mapped downstream structures in this view. Map is incomplete."
 	show_info(true)
 	name_label.text = String(part["name"])
 	var colour := ACCENT_A
@@ -758,6 +1074,9 @@ func fade_to(alpha: float, seconds: float) -> void:
 
 
 func toggle_panels() -> void:
+	if mobile:
+		_toggle_mobile_controls()
+		return
 	panel_visible = not panel_visible
 	left_panel.visible = panel_visible
 	info_panel.visible = panel_visible and _current_id != ""
@@ -779,9 +1098,12 @@ func release_controller_menu() -> void:
 
 
 func mouse_over_ui() -> bool:
-	var m := root.get_viewport().get_mouse_position()
+	return point_over_ui(root.get_viewport().get_mouse_position())
+
+
+func point_over_ui(point: Vector2) -> bool:
 	for c in [top_bar, left_panel, info_panel, caption_panel]:
-		if (c as Control).visible and (c as Control).get_global_rect().has_point(m):
+		if (c as Control).visible and (c as Control).get_global_rect().has_point(point):
 			return true
 	return false
 
@@ -864,3 +1186,8 @@ func set_box_drag(active: bool, box: Rect2 = Rect2()) -> void:
 
 func set_box_notice(text: String) -> void:
 	box_notice.text = text
+
+
+func set_branch_undo_available(on: bool) -> void:
+	undo_branch_button.disabled = not on
+	undo_branch_detail_button.disabled = not on
