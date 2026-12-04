@@ -128,6 +128,8 @@ func _run() -> void:
 	send_touch(start, false)
 	await process_frame
 	check(hud.controls_active == "saved" and hud.controls_pages["saved"].visible, "touch selects saved tab")
+	root.size = Vector2i(844, 390)
+	await process_frame
 	await process_frame
 	var initial_scroll: int = hud.mobile_controls_scroll.scroll_vertical
 	var reset_button: Button = hud.show_all_button
@@ -135,6 +137,9 @@ func _run() -> void:
 	await swipe(start, start - Vector2(0, 100))
 	check(hud.mobile_controls_scroll.scroll_vertical > initial_scroll, "swiping a drawer button scrolls")
 	check(hud.left_panel.visible, "swiping a drawer button does not activate it")
+	root.size = Vector2i(390, 844)
+	await process_frame
+	await process_frame
 	hud.select_controls_tab("layers")
 	await process_frame
 	await process_frame
