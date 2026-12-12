@@ -57,6 +57,23 @@ the current official license page states CC BY 4.0. See `ATTRIBUTION.txt` for
 both notices, provenance and the conservative terms retained for the adapted
 assets.
 
+## Ribs and costal cartilage
+
+After the base and supplemental builds, append the 24 ribs and 14 available
+costal cartilages from the same pinned BodyParts3D 4.0 IS-A mirror:
+
+```bash
+python3 pipeline/build_thoracic_context.py anatomy-be67a977abe25a36f59793fda86a506618fd4d27/isa_BP3D_4.0_obj_99
+python3 tests/validate_assets.py
+```
+
+The file IDs, names, FMA IDs and source SHA-256 hashes are pinned in
+`thoracic_context.json`. The script reuses the catalogue's rounded body centre
+for alignment (sub-millimetre rounding), makes three simplified detail levels,
+and adds them to the context GLBs and catalogue. It can be rerun without
+adding duplicates. The IS-A records do not claim PART-OF lineage. The optional
+context loads in full for focused regional views, without clipping.
+
 ## Regional view assets
 
 After the base and supplemental builds, run `python3 pipeline/build_regions.py`
@@ -75,8 +92,7 @@ heart view contains heart parts, coronary vessels, pulmonary trunk and ascending
 aorta. Cardiac adds all parts classified as pulmonary circulation, venae cavae,
 aortic arch, brachiocephalic veins and major subclavian and axillary vessels,
 and automatically loads its additional coronary vessels. Classification and coverage depend on the source, and do not
-imply a complete clinical cardiac model. Regional views omit context and the
-full-body tour data at runtime.
+imply a complete clinical cardiac model. Regional views load context on demand; the full-body tour is unavailable.
 
 ## Attribution notice maintenance
 

@@ -57,7 +57,9 @@ const HOLE_INTERIOR := 1.6
 # preload instead of relying on the global class cache, so the project also runs
 # from a plain `godot --path` (i.e. before the editor has ever opened it)
 const CREDITS_DIALOG := preload("res://scripts/credits_dialog.gd")
+const MOBILE_UI := preload("res://scripts/mobile_ui.gd")
 const BOX_SELECTION := preload("res://scripts/box_selection.gd")
+const VESSEL_BRANCHES := preload("res://scripts/vessel_branches.gd")
 const PRESETS_SCRIPT := preload("res://scripts/visibility_presets.gd")
 const MODEL_SCRIPT := preload("res://scripts/anatomy_model.gd")
 const HUD_SCRIPT := preload("res://scripts/explorer_hud.gd")
@@ -67,6 +69,8 @@ const PATH_SCRIPT := preload("res://scripts/blood_path.gd")
 var model
 var visibility_presets = PRESETS_SCRIPT.new()
 var box_selection = BOX_SELECTION.new()
+var vessel_branches = VESSEL_BRANCHES.new()
+var _last_branch_ids: Array = []
 var _box_dragging := false
 var _box_start := Vector2.ZERO
 var _box_end := Vector2.ZERO
@@ -116,6 +120,7 @@ func _ready() -> void:
 	if region.is_empty():
 		call_deferred("_return_to_menu")
 		return
+	MOBILE_UI.configure(get_window())
 	_configure_controller_ui()
 	hud = HUD_SCRIPT.new()
 	add_child(hud)
@@ -132,6 +137,8 @@ func _ready() -> void:
 	hud.context_toggled.connect(_on_context_toggled)
 	hud.extended_toggled.connect(_on_extended_toggled)
 	hud.part_visibility_requested.connect(_on_part_visibility_requested)
+	hud.hide_branch_requested.connect(_on_hide_branch_requested)
+	hud.undo_branch_requested.connect(_undo_branch_hide)
 	hud.show_all_requested.connect(_on_show_all_requested)
 	hud.undo_box_requested.connect(_undo_box_hide)
 	hud.preset_save_requested.connect(_on_preset_save)
@@ -142,6 +149,9 @@ func _ready() -> void:
 	hud.part_picked.connect(_on_part_picked)
 	hud.quality_changed.connect(_on_quality_changed)
 	hud.render_scale_changed.connect(_on_render_scale_changed)
+	hud.pause_toggled.connect(_on_touch_pause)
+	hud.station_step.connect(_on_touch_station)
+	hud.reset_requested.connect(func() -> void: _go_free(true))
 
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -173,6 +183,8 @@ func _ready() -> void:
 	cam.far = 2000.0
 	add_child(cam)
 	cam.current = true
+	cam.touch_over_ui = _touch_over_ui
+	cam.touch_tapped.connect(_on_touch_tap)
 	_build_headlight()
 
 	_build_labels()
@@ -268,8 +280,8 @@ func _build_labels() -> void:
 		var label := Label3D.new()
 		label.text = String(entry[1])
 		label.set_meta("part_id", String(entry[0]))
-		label.font_size = 40
-		label.pixel_size = 0.032
+		label.font_size = 52 if MOBILE_UI.enabled() else 40
+		label.pixel_size = 0.038 if MOBILE_UI.enabled() else 0.032
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
 		label.shaded = false
@@ -292,7 +304,10 @@ func _show_credits() -> void:
 		credits_dialog.visibility_changed.connect(_on_credits_visibility_changed)
 	_credits_cam_was_enabled = cam.enabled
 	cam.enabled = false
-	credits_dialog.popup_centered(Vector2i(760, 580))
+	if MOBILE_UI.enabled():
+		credits_dialog.popup_centered_ratio(0.9)
+	else:
+		credits_dialog.popup_centered(Vector2i(760, 580))
 
 
 func _on_credits_visibility_changed() -> void:
@@ -353,6 +368,8 @@ func _go_free(first := false) -> void:
 		_cam_up = Vector3.UP
 	else:
 		cam.sync_angles()
+		if MOBILE_UI.enabled():
+			cam.reset_orbit_from_view(_look_point)
 	_intro_done = true
 
 
@@ -370,6 +387,8 @@ func _go_path(interior: bool) -> void:
 	_context_was_on = model.is_context_visible()
 	_apply_context_opacity()
 	path.loop = interior
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause"
 	path.speed = 36.0 if interior else 20.0
 	path.hold_time = 0.0 if interior else 3.6
 	_cam_up = Vector3.UP
@@ -502,8 +521,8 @@ func apply_quality(q: String, reload_meshes := true) -> void:
 			model.highlight({})
 			hud.clear_part()
 			model.reload(_effective_detail())
-		var ghost: bool = region == "all" and bool(preset["ghost"])
-		model.set_context_visible(ghost)
+		# Keep the user's explicit layer choice when changing graphics quality.
+		var ghost: bool = model.is_context_visible()
 		hud.context_check.set_pressed_no_signal(ghost)
 		_context_was_on = ghost
 		if ghost:
@@ -572,15 +591,16 @@ func _on_opacity(bucket: String, value: float) -> void:
 		"context":
 			model.set_bucket_opacity("context", value)
 			if value > 0.0 and not model.is_context_visible():
-				model.set_context_visible(true)
-				hud.context_check.set_pressed_no_signal(true)
-				_context_was_on = true
+				_on_context_toggled(true)
 	model.highlight(hover if not hover.is_empty() else selected_part)
 
 
 func _on_z_organs_toggled(on: bool) -> void:
 	var success: bool = model.set_z_organs_visible(on)
 	hud.z_organs_check.set_pressed_no_signal(success and on)
+	if not success:
+		hud.set_subtitle("Could not load comparison organs")
+		return
 	_has_pick_ray = false
 	if not on:
 		if String(hover.get("material", "")) == "z_organs":
@@ -601,6 +621,9 @@ func _on_z_organs_toggled(on: bool) -> void:
 func _on_hra_heart_toggled(on: bool) -> void:
 	var success: bool = model.set_hra_heart_visible(on)
 	hud.hra_heart_check.set_pressed_no_signal(success and on)
+	if not success:
+		hud.set_subtitle("Could not load comparison heart")
+		return
 	_has_pick_ray = false
 	if not on:
 		if String(hover.get("material", "")) == "hra_heart":
@@ -625,11 +648,13 @@ func _on_part_opacity(id: String, value: float) -> void:
 
 
 func _on_context_toggled(on: bool) -> void:
-	if region != "all":
-		hud.context_check.set_pressed_no_signal(false)
+	var success: bool = model.set_context_visible(on)
+	hud.context_check.set_pressed_no_signal(success and on)
+	_context_was_on = success and on
+	if not success:
+		hud.set_subtitle("Could not load body context")
 		return
-	model.set_context_visible(on)
-	_context_was_on = on
+	hud.populate(model.parts_matching(hud.search_box.text))
 	_update_subtitle()
 	if on:
 		_apply_context_opacity()
@@ -665,6 +690,7 @@ func _apply_context_opacity() -> void:
 
 func _on_part_visibility_requested(id: String) -> void:
 	_clear_box_undo()
+	_clear_branch_undo()
 	var part: Dictionary = model.by_id.get(id, {})
 	if part.is_empty():
 		return
@@ -683,8 +709,64 @@ func _on_part_visibility_requested(id: String) -> void:
 	_update_subtitle()
 
 
+# Branch hides use explicitly mapped conceptual relationships, not geometry.
+# Undo remembers only newly hidden IDs, so pre-existing hides stay hidden.
+func _on_hide_branch_requested(id: String) -> void:
+	var part: Dictionary = model.by_id.get(id, {})
+	if part.is_empty():
+		return
+	var descendants: Array = vessel_branches.descendants(part, model.by_id)
+	if descendants.is_empty():
+		return
+	var candidates: Array = [id]
+	candidates.append_array(descendants)
+	var newly_hidden: Array = []
+	for candidate in candidates:
+		if not bool(model.by_id[candidate].get("hidden", false)):
+			newly_hidden.append(candidate)
+	if newly_hidden.is_empty():
+		return
+	_clear_box_undo()
+	_clear_branch_undo()
+	_last_branch_ids = newly_hidden
+	for candidate in newly_hidden:
+		model.set_part_hidden(candidate, true)
+	hud.set_branch_undo_available(true)
+	selected_part = part
+	hover = {}
+	model.highlight({})
+	if not _fly.is_empty():
+		_fly = {}
+		cam.enabled = true
+		cam.sync_angles()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	hud.show_part(_card(part))
+	_update_subtitle()
+
+
+func _clear_branch_undo() -> void:
+	_last_branch_ids.clear()
+	if hud != null and hud.undo_branch_button != null:
+		hud.set_branch_undo_available(false)
+
+
+func _undo_branch_hide() -> void:
+	if _last_branch_ids.is_empty():
+		return
+	for id in _last_branch_ids:
+		model.set_part_hidden(id, false)
+	_clear_branch_undo()
+	_has_pick_ray = false
+	hud.populate(model.parts_matching(hud.search_box.text))
+	if not selected_part.is_empty():
+		hud.show_part(_card(selected_part))
+	_update_subtitle()
+
+
 func _on_show_all_requested() -> void:
 	_clear_box_undo()
+	_clear_branch_undo()
 	model.show_all_parts()
 	_has_pick_ray = false
 	hud.populate(model.parts_matching(hud.search_box.text))
@@ -719,6 +801,7 @@ func _on_preset_load(name: String) -> void:
 		hud.set_preset_message(result.error)
 		return
 	_clear_box_undo()
+	_clear_branch_undo()
 	model.show_all_parts()
 	var missing := 0
 	for id in result.state.hidden:
@@ -798,7 +881,59 @@ func _card(part: Dictionary) -> Dictionary:
 	var copy := part.duplicate()
 	copy["tris"] = model.tris_of(part)
 	copy["opacity_factor"] = model.part_opacity(String(part["id"]))
+	var descendants: Array = vessel_branches.descendants(part, model.by_id)
+	copy["branch_count"] = descendants.size()
+	var hide_count := 0 if bool(part.get("hidden", false)) else 1
+	for id in descendants:
+		if not bool(model.by_id[id].get("hidden", false)):
+			hide_count += 1
+	copy["branch_hide_count"] = hide_count
 	return copy
+
+
+# ---------------------------------------------------------------- touch input
+func _touch_over_ui(point: Vector2) -> bool:
+	return hud.point_over_ui(point) or (credits_dialog != null and credits_dialog.visible) or hud.preset_confirm.visible \
+		or hud.quality_option.get_popup().visible or hud.scale_option.get_popup().visible or hud.preset_option.get_popup().visible
+
+
+func _on_touch_tap(point: Vector2) -> void:
+	if mode != "free" or not _fly.is_empty() or not _intro_done:
+		return
+	var hit: Dictionary = model.pick(cam.project_ray_origin(point), cam.project_ray_normal(point))
+	if hit.is_empty():
+		return
+	selected_part = hit
+	hover = {}
+	model.highlight(hit)
+	hud.show_part(_card(hit))
+
+
+func _on_touch_pause() -> void:
+	if mode == "free":
+		return
+	if not _fly.is_empty():
+		_fly = {}
+		path.start(0.0)
+		path.playing = false
+	else:
+		path.playing = not path.playing
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause" if path.playing else "Play"
+
+
+func _on_touch_station(direction: int) -> void:
+	if mode == "free":
+		return
+	if not _fly.is_empty():
+		_fly = {}
+		path.start(0.0)
+	if hud.mobile_pause_button != null:
+		hud.mobile_pause_button.text = "Pause" if path.playing else "Play"
+	if direction < 0:
+		path.prev_station()
+	else:
+		path.next_station()
 
 
 # ---------------------------------------------------------------------- tour
@@ -936,6 +1071,8 @@ func _look_at_smooth(target: Vector3, delta: float) -> void:
 
 
 func _update_hover(delta: float) -> void:
+	if MOBILE_UI.enabled():
+		return # Touch selection is explicit; there is no mouse-hover crosshair.
 	# Keep the inspected card stable while interacting with its buttons.
 	if _controller_menu or (not cam.captured and hud.mouse_over_ui()):
 		return
@@ -982,6 +1119,8 @@ func _update_fly(delta: float) -> void:
 		else:
 			cam.enabled = true
 			cam.sync_angles()
+			if MOBILE_UI.enabled():
+				cam.set_orbit_target(_look_point)
 
 
 func _update_fade(delta: float) -> void:
@@ -1128,6 +1267,10 @@ func _handle_controller_button(event: InputEvent) -> void:
 
 # -------------------------------------------------------------------- keyboard
 func _unhandled_input(event: InputEvent) -> void:
+	# Godot synthesizes mouse clicks for GUI controls on touch screens. They
+	# must not capture the pointer or trigger the desktop flight controls.
+	if MOBILE_UI.enabled() and event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if credits_dialog != null and credits_dialog.visible:
 		return
 	if not _intro_done:
@@ -1228,6 +1371,7 @@ func _end_box_drag(apply: bool) -> void:
 	if ids.is_empty():
 		_box_notice("No structures in box")
 		return
+	_clear_branch_undo()
 	_last_box_ids = ids
 	for id in ids:
 		model.set_part_hidden(id, true)

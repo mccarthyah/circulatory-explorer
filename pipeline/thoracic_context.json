@@ -1,0 +1,233 @@
+{
+  "source": "BodyParts3D 4.0 IS-A 99% reduced, github.com/jixiangying/anatomy commit be67a977abe25a36f59793fda86a506618fd4d27",
+  "parts": [
+    {
+      "id": "FJ3225",
+      "name": "Left tenth rib",
+      "fma": "FMA8472",
+      "sha256": "40680b5a3556b5984a5006e01649ff20cb4c88d9d3a7fef79cbad0648a972d54"
+    },
+    {
+      "id": "FJ3226",
+      "name": "Left eleventh rib",
+      "fma": "FMA8532",
+      "sha256": "24a27d42732af55ad1e7142179f2dd4f906de78b701fbe5c459d8884a026f250"
+    },
+    {
+      "id": "FJ3227",
+      "name": "Left twelfth rib",
+      "fma": "FMA8534",
+      "sha256": "3b7e5d6673a1be5bc14d72a4ea659d361b143f3fda5bca3ec758c176daba16c5"
+    },
+    {
+      "id": "FJ3228",
+      "name": "Left first rib",
+      "fma": "FMA7987",
+      "sha256": "803a7134c1e69f640b87f9c6c4a846c869379446e771a1a7c9d18914c331a603"
+    },
+    {
+      "id": "FJ3229",
+      "name": "Left second rib",
+      "fma": "FMA8012",
+      "sha256": "631b4f63625fa6cc89ad83961b2156abe5878d1baf4a8cb2b2acbaa06bc97f58"
+    },
+    {
+      "id": "FJ3230",
+      "name": "Left third rib",
+      "fma": "FMA8039",
+      "sha256": "8c097e93d79c610bed49d6c027d25c8439447c20bfb94fa64009b9c4db4d8f5b"
+    },
+    {
+      "id": "FJ3231",
+      "name": "Left fourth rib",
+      "fma": "FMA8148",
+      "sha256": "c1259fcdaf463bdecfc0868a3acc964edd4901ab03eb539b28e40462671be1fb"
+    },
+    {
+      "id": "FJ3232",
+      "name": "Left fifth rib",
+      "fma": "FMA8093",
+      "sha256": "c40bbcd5c2b98bb94161819a2cf824296289ce68eb62b37f3b175af4aadfd351"
+    },
+    {
+      "id": "FJ3233",
+      "name": "Left sixth rib",
+      "fma": "FMA8202",
+      "sha256": "8160b28fd649aadd705a05cc3e6e9cfd7035c44d8258b5a50977ec89fe8e7414"
+    },
+    {
+      "id": "FJ3234",
+      "name": "Left seventh rib",
+      "fma": "FMA8256",
+      "sha256": "372c650b2b7bc3f6767aa50a0f5b7e5dac6a15a17aeea5f5017166ba5d328757"
+    },
+    {
+      "id": "FJ3235",
+      "name": "Left eighth rib",
+      "fma": "FMA8310",
+      "sha256": "7d9525200958a9545391a2e135649580282108d77f7ae88a34003a56f48f4c8b"
+    },
+    {
+      "id": "FJ3236",
+      "name": "Left ninth rib",
+      "fma": "FMA8391",
+      "sha256": "ec09e201beaaa70c24a41eedcef4671118b453361f827be02fb73fc361208db8"
+    },
+    {
+      "id": "FJ3239",
+      "name": "Left first costal cartilage",
+      "fma": "FMA8005",
+      "sha256": "dd8bec4169a10d30c45bfb2dc1136bfa67bc4d359457d6b815fdfbe433f5dfb6"
+    },
+    {
+      "id": "FJ3242",
+      "name": "Left second costal cartilage",
+      "fma": "FMA8031",
+      "sha256": "edb9924bb7c01d1b0bfbbb05333f631e30db787e24951aeb86e19ded5678ed8a"
+    },
+    {
+      "id": "FJ3245",
+      "name": "Left third costal cartilage",
+      "fma": "FMA8058",
+      "sha256": "50a443a62da274da125475e6fa9b0653eec26880dd0cc22344f2c6ceb2ca0f4e"
+    },
+    {
+      "id": "FJ3248",
+      "name": "Left fourth costal cartilage",
+      "fma": "FMA8167",
+      "sha256": "bb9f9646cabaa97db7beb20f90c02065ece1ea935f4b86e57b5fb2666e33f7fe"
+    },
+    {
+      "id": "FJ3251",
+      "name": "Left fifth costal cartilage",
+      "fma": "FMA8112",
+      "sha256": "153994f11ea01b550386323452501ef37f698d768c5e7189e224ec429e87fd24"
+    },
+    {
+      "id": "FJ3254",
+      "name": "Left sixth costal cartilage",
+      "fma": "FMA8221",
+      "sha256": "117248128a238182e9a2585db775ba336eb8e5172523eff26882d094400d1183"
+    },
+    {
+      "id": "FJ3255",
+      "name": "Left seventh costal cartilage",
+      "fma": "FMA8275",
+      "sha256": "bdf5071c36fa01955489b83366100e0d44cf7594a65319506fd44a8e01e08b9c"
+    },
+    {
+      "id": "FJ3330",
+      "name": "Right tenth rib",
+      "fma": "FMA8445",
+      "sha256": "9e62a17a2ea9dc16797beec97bd0925c9692c2a4764391cbc1e289b0120e7aa4"
+    },
+    {
+      "id": "FJ3331",
+      "name": "Right eleventh rib",
+      "fma": "FMA8531",
+      "sha256": "1fdce776ea65919bf9aa418ec91c872b3eb835daca57dc69a7caa40bb02707d7"
+    },
+    {
+      "id": "FJ3332",
+      "name": "Right twelfth rib",
+      "fma": "FMA8533",
+      "sha256": "50dd4dac4ebb45fa245d700f7ceac89edd7503cb4caab154b644b0a808da2ecc"
+    },
+    {
+      "id": "FJ3333",
+      "name": "Right first costal cartilage",
+      "fma": "FMA7875",
+      "sha256": "3d5d3e082d8125f35f1d13ee18db57260d81b692e7a4ab22c076b17421f6d1ac"
+    },
+    {
+      "id": "FJ3334",
+      "name": "Right first rib",
+      "fma": "FMA7857",
+      "sha256": "3831c5c578d45fc491e7e72417cc436e04a1a3a1916138e51528ad0b0b212a54"
+    },
+    {
+      "id": "FJ3335",
+      "name": "Right second costal cartilage",
+      "fma": "FMA7886",
+      "sha256": "75c0c3b0164c789a27f2a72872e5ce5f958b82b732606be820b68f5f8330964d"
+    },
+    {
+      "id": "FJ3336",
+      "name": "Right second rib",
+      "fma": "FMA7882",
+      "sha256": "57084a626a91aa88782f2e836c75450cd90bf19717dfd3f31602b4c674b70c0c"
+    },
+    {
+      "id": "FJ3337",
+      "name": "Right third costal cartilage",
+      "fma": "FMA7913",
+      "sha256": "0dc64f1b1e8abd86ce8c345dae47ae9f14c9e3d3addee7a9e4fb07755033fff7"
+    },
+    {
+      "id": "FJ3338",
+      "name": "Right third rib",
+      "fma": "FMA7909",
+      "sha256": "b239419743f7320b8b1d4f4d96ab41c1ff7fccdc921fa3a99c700a9d6dbd2a6c"
+    },
+    {
+      "id": "FJ3339",
+      "name": "Right fourth costal cartilage",
+      "fma": "FMA7976",
+      "sha256": "8b023d2e8ff32ef995b6f4e3db2423787a8255fc994c5260b663b2145290d4c2"
+    },
+    {
+      "id": "FJ3340",
+      "name": "Right fourth rib",
+      "fma": "FMA7957",
+      "sha256": "ffca17251de4f457c4952e9d913070eb7a6f767493925ac3d8c3c744941b5dbd"
+    },
+    {
+      "id": "FJ3341",
+      "name": "Right fifth costal cartilage",
+      "fma": "FMA8070",
+      "sha256": "78e34af57195fbade25925e556c858629c67e31213b75778252a4b000cc620d7"
+    },
+    {
+      "id": "FJ3342",
+      "name": "Right fifth rib",
+      "fma": "FMA8066",
+      "sha256": "b2d1f3bc9478c51524628f4e79524290add55800ae85b06ff657f17f4c0c6f1f"
+    },
+    {
+      "id": "FJ3343",
+      "name": "Right sixth costal cartilage",
+      "fma": "FMA8194",
+      "sha256": "22079c9ebfef0aafd27a366416e3e4a1a4c190a25ea5c6beac844eda78cbb42d"
+    },
+    {
+      "id": "FJ3344",
+      "name": "Right sixth rib",
+      "fma": "FMA8175",
+      "sha256": "5e45ea5a527d3b7df56c508213020265ed1c8a0d9a99f31454b92059f4f1a95f"
+    },
+    {
+      "id": "FJ3345",
+      "name": "Right seventh costal cartilage",
+      "fma": "FMA8248",
+      "sha256": "0bce64747fc720452920d6aa9061cba35430e31074ca35c655a310466a3c30a7"
+    },
+    {
+      "id": "FJ3346",
+      "name": "Right seventh rib",
+      "fma": "FMA8229",
+      "sha256": "86cc62c1a0a754f2e01a30b5d7179c745f3c2404ef4031ae43568667c4041996"
+    },
+    {
+      "id": "FJ3347",
+      "name": "Right eighth rib",
+      "fma": "FMA8283",
+      "sha256": "388e8f3dd5c308fe1454daed2aa3a2fced280d4ec60f97b547b476ca6b0da930"
+    },
+    {
+      "id": "FJ3348",
+      "name": "Right ninth rib",
+      "fma": "FMA8364",
+      "sha256": "4ef4af4eb8a7ea76479b2d4a1b2973c7d950f6e3aa5593eca4377258222bdaf6"
+    }
+  ]
+}

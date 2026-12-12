@@ -25,6 +25,13 @@ assert (width, height, depth, colour) == (1024, 1024, 8, 2), 'icon must be 1024x
 workflow = (root / '.github/workflows/testflight.yml').read_text()
 assert 'workflow_dispatch:' in workflow and "default: '0.1.0'" in workflow
 assert 'actions/upload-artifact' not in workflow
+# The Xcode-major image and explicit version check prevent a silent toolchain
+# change if GitHub updates the default Xcode on its rolling runner image.
+assert 'runs-on: xcode-27' in workflow
+assert 'DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer' in workflow
+assert "grep -Eq '^Xcode 27\\.1([.][0-9]+)?$'" in workflow
+assert 'xcrun --sdk iphoneos --show-sdk-version' in workflow
+assert 'Xcode_26.6.app' not in workflow
 assert 'ASC_PRIVATE_KEY' in workflow and 'if: always()' in workflow
 script = root / 'scripts/ios/set_version.py'
 with tempfile.TemporaryDirectory() as tmp:
@@ -83,7 +90,7 @@ with tempfile.TemporaryDirectory() as tmp:
     invalid_env = env | {'IOS_DISTRIBUTION_CERTIFICATE_BASE64': 'not!base64'}
     assert run_script('prepare_manual_files.py', invalid_env).returncode != 0
     (tmpdir / 'certificate.der').write_bytes(b'fake-cert')
-    profile = {'UUID': '75e6f476-72b8-4812-b1a4-1a3fb1253c97',
+    profile = {'Name': 'AnatoVue App Store', 'UUID': '75e6f476-72b8-4812-b1a4-1a3fb1253c97',
                'TeamIdentifier': [env['TEAM_ID']],
                'ExpirationDate': datetime.utcnow() + timedelta(days=1),
                'Entitlements': {'application-identifier': env['TEAM_ID'] + '.' + env['BUNDLE_ID'], 'get-task-allow': False},
@@ -92,11 +99,16 @@ with tempfile.TemporaryDirectory() as tmp:
         with (tmpdir / 'profile.plist').open('wb') as f:
             plistlib.dump(p, f)
         return run_script('validate_profile.py')
-    assert validate(profile).returncode == 0
+    result = validate(profile | {'Platform': ['iOS'], 'Entitlements': profile['Entitlements'] | {'beta-reports-active': True}})
+    assert result.returncode == 0 and 'platform: iOS' in result.stdout and 'entitlement: present' in result.stdout
+    result = validate(profile | {'Platform': ['OSX']})
+    assert result.returncode == 0 and 'platform: OSX' in result.stdout and 'entitlement: not present' in result.stdout
     uuid = '75E6F476-72B8-4812-B1A4-1A3FB1253C97'
     assert (tmpdir / 'profile-uuid.txt').read_text() == uuid
+    assert (tmpdir / 'profile-name.txt').read_text() == 'AnatoVue App Store'
     assert 'PROFILE_UUID=' + uuid in (tmpdir / 'env').read_text()
-    for bad in [profile | {'TeamIdentifier': ['WRONG']},
+    for bad in [profile | {'Name': 'bad\nname'},
+                profile | {'TeamIdentifier': ['WRONG']},
                 profile | {'DeveloperCertificates': [b'wrong']},
                 profile | {'ExpirationDate': datetime.utcnow() - timedelta(days=1)},
                 profile | {'ProvisionedDevices': ['test-device']},
@@ -109,9 +121,19 @@ with tempfile.TemporaryDirectory() as tmp:
     with (tmpdir / 'UploadOptions.plist').open('rb') as f:
         options = plistlib.load(f)
     assert options['destination'] == 'upload' and options['signingStyle'] == 'manual'
-    assert options['provisioningProfiles'] == {env['BUNDLE_ID']: uuid}
+    assert options['provisioningProfiles'] == {env['BUNDLE_ID']: 'AnatoVue App Store'}
     assert run_script('write_export_options.py', env | {'SIGNING': 'automatic'}).returncode == 0
     with (tmpdir / 'UploadOptions.plist').open('rb') as f:
         options = plistlib.load(f)
     assert options['signingStyle'] == 'automatic' and 'provisioningProfiles' not in options
+with tempfile.TemporaryDirectory() as tmp:
+    log = Path(tmp) / 'archive.log'
+    reporter = root / 'scripts/ios/report_xcode_error.py'
+    for text, expected in [('error: No profile for team sensitive-team matching sensitive-uuid', 'cannot find the requested provisioning profile'),
+                           ('error: No signing certificate sensitive-name', 'cannot find a valid signing certificate'),
+                           ('error: unknown sensitive-value', 'Open the archive step')]:
+        log.write_text(text)
+        result = subprocess.run(['python3', str(reporter), str(log)], capture_output=True, text=True)
+        assert result.returncode == 0 and expected in result.stdout
+        assert 'sensitive-' not in result.stdout + result.stderr
 print('PASS: iOS preset, version, secret selection, and manual signing checks')

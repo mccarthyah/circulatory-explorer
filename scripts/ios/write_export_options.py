@@ -11,6 +11,9 @@ options = dict(method='app-store-connect', destination='upload', signingStyle=si
                teamID=os.environ['TEAM_ID'], manageAppVersionAndBuildNumber=False)
 if signing == 'manual':
     options['signingCertificate'] = 'Apple Distribution'
-    options['provisioningProfiles'] = {os.environ['BUNDLE_ID']: os.environ['PROFILE_UUID']}
+    # The runner's Xcode resolves this profile by name rather than UUID.
+    # The archive step verifies that the embedded profile has the expected UUID.
+    name = (Path(os.environ['WORK_DIR']) / 'profile-name.txt').read_text(encoding='utf-8')
+    options['provisioningProfiles'] = {os.environ['BUNDLE_ID']: name}
 with (Path(os.environ['WORK_DIR']) / 'UploadOptions.plist').open('wb') as out:
     plistlib.dump(options, out)

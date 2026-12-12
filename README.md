@@ -56,8 +56,10 @@ anatomical dissections: vessels crossing a boundary are cut open and may appear
 in both adjoining views. Torso normally uses a shoulder-width crop and excludes
 arm vessels, but retains the complete left and right subclavian and axillary
 arteries and veins. It can still trim peripheral chest branches. In these
-focused views, search and picking are limited to the selected region; body
-context, guided tour and interior voyage are available in **All anatomy** only.
+focused views, circulatory search and picking are limited to the selected region.
+Enable **Show body / bones / organs** to load the full-body context, including
+ribs and costal cartilage; this optional context is not clipped to the region.
+The guided tour and interior voyage are available in **All anatomy** only.
 
 ## Low-end GPUs and virtual machines
 
@@ -118,6 +120,14 @@ hidden structures**. An unavailable structure ID is skipped and reported.
 
 ### Gamepad
 
+### iPhone and iPad
+
+In Explore, drag with one finger to orbit the current focus, pinch apart/together to move
+closer/farther, and drag with two fingers to pan. Tap a structure to inspect it.
+Use **Controls** for search, visibility, graphics and **Reset view**. Tour and
+Inside have on-screen pause and station controls. Controls and text use a mobile
+layout; its appearance and gestures still need verification on real devices.
+
 Standard Xbox-style controllers (and mapped equivalents) can be used alongside
 keyboard and mouse. Button names describe the Xbox layout; on PlayStation, A/B/Y
 correspond to Cross/Circle/Triangle. Stick deadzones are set to 20% and the look
@@ -153,7 +163,29 @@ memory and GPU resources. Hiding it removes it from view and picking, but keeps
 the loaded meshes in memory until the model is reloaded.
 
 To hide an individual structure, inspect it using search or the crosshair, then
-click **Hide this structure** in the inspecting card. Hidden structures are
+click **Hide this structure** in the inspecting card. For a vessel with mapped
+descendants, **Hide mapped branch** also hides that vessel and its mapped
+downstream structures in the current view. The number on the button is the
+number of structures that will newly be hidden, including mapped extra vessels
+that have not been loaded yet. **Undo last branch hide** restores only the
+structures hidden by that action; it leaves earlier hides and layer settings
+unchanged. On mobile, undo is available in the structure details and Controls.
+
+This is a partial, manually curated map: 181 named artery/vein concepts covering
+major systemic, coronary, pulmonary and limb paths, not every vessel in the
+catalogue. The details panel reports when no downstream structures are mapped
+in the current view. Unmapped branches remain visible; the action does not
+infer connections from geometry or hide every anatomically connected vessel.
+Some edges skip intermediate vessels; fragments sharing a mapped descendant
+concept are hidden together, while the selected root is hidden individually.
+The relationships represent common anatomy, not a subject-specific or clinical
+blood-flow model. For veins, “downstream” here means farther from the heart
+(opposite to blood flow). In a focused view, only structures available in that
+view are affected. A later individual, box, saved-preset or restore-all visibility
+change invalidates the last branch undo. Details and references for the map are
+in `data/vessel_branches.json`.
+
+Hidden structures are
 marked in search and can be selected there and shown again; **Restore hidden
 structures** restores all individually hidden parts. Hidden choices survive
 quality changes within a view but reset when you return to the main menu.
@@ -166,8 +198,9 @@ opacity.
   This includes the coronary sinus, pulmonary trunk and ventricular wall.
   The default visible 644 circulatory parts use 154,164 triangles at
   Performance; the 400-part optional layer adds 207,543 more at Performance.
-- **51 ghost context meshes** (skin, gut, kidneys, trachea, brainstem, bones…)
-  — 159,510 / 82,872 / 31,866 triangles for the same three levels, drawn at
+- **89 ghost context meshes** (including 24 ribs, 14 costal cartilages,
+  skin, gut, kidneys, trachea, brainstem and other bones)
+  — 277,657 / 140,131 / 55,852 triangles for the same three levels, drawn at
   5–35 % opacity so you can tell where you are. Toggle with `B`.
 - Colour is semantic: arteries red, veins blue, myocardium/atrial wall warm red,
   valve leaflets ivory, chamber casts dark crimson (the whole set is
@@ -277,7 +310,7 @@ standalone model files. This is not a blanket license for the application code.
 
 ### Comparing organs
 
-In **All anatomy**, enable **Show Z-Anatomy organs** and/or **Show HRA male heart**
+In any view, enable **Show Z-Anatomy organs** and/or **Show HRA male heart**
 to overlay separate, optional comparison layers on BodyParts3D. They are loaded
 only on demand. The Z-Anatomy-derived layer contains 17 organs and
 includes three BodyParts3D-derived organs, as detailed in the credits. The HRA
@@ -292,7 +325,7 @@ the layer setting); setting it to zero also makes it unpickable until selected
 again through search. Layer and structure opacity can be adjusted independently.
 Opacity settings last for the current session and survive graphics detail
 changes; visibility saves record hidden structures, not opacity or layer toggles.
-The comparison layer and body context are unavailable in focused regional views.
+In focused views, the full-body context and comparison layers load on demand; they are not clipped to the selected region and can be slower.
 
 ## iOS / TestFlight
 
