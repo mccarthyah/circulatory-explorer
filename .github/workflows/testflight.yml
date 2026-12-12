@@ -47,10 +47,12 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-26
+    # GitHub's Xcode 27 image is Apple Silicon only. Pin the minor toolchain;
+    # runner images can update it, so fail explicitly if it is removed.
+    runs-on: xcode-27
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       TEAM_ID: '9DYUUE6Y85'
       BUNDLE_ID: 'top.velocedigital.anatovue'
       APP_VERSION: ${{ inputs.version || '0.1.0' }}
@@ -60,6 +62,21 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Verify Xcode 27.1 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$DEVELOPER_DIR/usr/bin/xcodebuild" ]]; then
+            echo "::error::Xcode 27.1 is not installed at the configured DEVELOPER_DIR; check the xcode-27 runner image."
+            exit 1
+          fi
+          version=$(xcodebuild -version)
+          printf '%s\n' "$version"
+          if ! printf '%s\n' "$version" | grep -Eq '^Xcode 27\.1([.][0-9]+)?$'; then
+            echo "::error::Expected Xcode 27.1, but the selected toolchain is different."
+            exit 1
+          fi
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
       - name: Validate input and choose build number
         shell: bash
         run: |

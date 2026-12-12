@@ -25,6 +25,13 @@ assert (width, height, depth, colour) == (1024, 1024, 8, 2), 'icon must be 1024x
 workflow = (root / '.github/workflows/testflight.yml').read_text()
 assert 'workflow_dispatch:' in workflow and "default: '0.1.0'" in workflow
 assert 'actions/upload-artifact' not in workflow
+# The Xcode-major image and explicit version check prevent a silent toolchain
+# change if GitHub updates the default Xcode on its rolling runner image.
+assert 'runs-on: xcode-27' in workflow
+assert 'DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer' in workflow
+assert "grep -Eq '^Xcode 27\\.1([.][0-9]+)?$'" in workflow
+assert 'xcrun --sdk iphoneos --show-sdk-version' in workflow
+assert 'Xcode_26.6.app' not in workflow
 assert 'ASC_PRIVATE_KEY' in workflow and 'if: always()' in workflow
 script = root / 'scripts/ios/set_version.py'
 with tempfile.TemporaryDirectory() as tmp:
